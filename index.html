@@ -1,0 +1,2773 @@
+<!DOCTYPE html>
+<html lang="sk">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<title>ServisLog v5 — Lokálna evidencia servisných úkonov</title>
+<link rel="manifest" href="manifest.webmanifest" />
+<link rel="icon" href="icon-192.png" />
+<link rel="apple-touch-icon" href="icon-192.png" />
+<meta name="theme-color" content="#1f2937" />
+<meta name="claude:search" content="ServisLog je evidencia servisných úkonov pre autodielňu. Eviduje vozidlá, majiteľov, vykonané práce, ceny, fotky a videá, umožňuje poslať protokol cez WhatsApp, SMS alebo e-mail a zálohovať údaje do súboru JSON. Dáta zostávajú v prehliadači. Podobné: servisná knižka, dielenský denník." />
+<style>
+  :root {
+    --bg: #ffffff;
+    --surface: #ffffff;
+    --surface-2: #f8fafc;
+    --border: #cbd5e1;
+    --border-strong: #94a3b8;
+    --text: #0f172a;
+    --text-muted: #475569;
+    --primary: #1d4ed8;
+    --primary-hover: #1e40af;
+    --primary-text: #ffffff;
+    --success: #15803d;
+    --success-bg: #dcfce7;
+    --warning: #b45309;
+    --warning-bg: #fef3c7;
+    --danger: #b91c1c;
+    --danger-bg: #fee2e2;
+    --shadow: 0 1px 3px rgba(15, 23, 42, 0.08);
+    --radius: 10px;
+  }
+
+  body[data-theme="gray"] {
+    --bg: #eef2f6;
+    --surface: #ffffff;
+    --surface-2: #f1f5f9;
+    --border: #cbd5e1;
+    --border-strong: #94a3b8;
+    --text: #0f172a;
+    --text-muted: #475569;
+    --shadow: 0 1px 3px rgba(15, 23, 42, 0.08);
+  }
+
+  body[data-theme="warm"] {
+    --bg: #faf6ef;
+    --surface: #fffdf9;
+    --surface-2: #f5efe4;
+    --border: #d6cbb8;
+    --border-strong: #a89980;
+    --text: #1c1917;
+    --text-muted: #57534e;
+    --shadow: 0 1px 3px rgba(28, 25, 23, 0.07);
+  }
+
+  body[data-theme="dark"] {
+    --bg: #0b1120;
+    --surface: #111827;
+    --surface-2: #1e293b;
+    --border: #334155;
+    --border-strong: #475569;
+    --text: #f8fafc;
+    --text-muted: #94a3b8;
+    --primary: #3b82f6;
+    --primary-hover: #2563eb;
+    --primary-text: #ffffff;
+    --success: #22c55e;
+    --success-bg: rgba(34, 197, 94, 0.16);
+    --warning: #f59e0b;
+    --warning-bg: rgba(245, 158, 11, 0.16);
+    --danger: #ef4444;
+    --danger-bg: rgba(239, 68, 68, 0.16);
+    --shadow: 0 2px 6px rgba(0, 0, 0, 0.35);
+  }
+
+  * {
+    box-sizing: border-box;
+  }
+
+  :root { box-sizing: border-box; padding-top: env(safe-area-inset-top, 0px); padding-bottom: env(safe-area-inset-bottom, 0px); }
+  html { scroll-padding-top: env(safe-area-inset-top, 0px); }
+  body {
+    margin: 0;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Arial, sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    line-height: 1.45;
+    min-height: 100vh;
+  }
+
+  .app-header {
+    background: var(--surface);
+    border-bottom: 1.5px solid var(--border-strong);
+    position: sticky;
+    top: 0;
+    z-index: 30;
+    box-shadow: var(--shadow);
+  }
+
+  .header-inner {
+    max-width: 1220px;
+    margin: 0 auto;
+    padding: 10px 16px;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+  }
+
+  .brand {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+
+  .brand-title {
+    font-size: 1.2rem;
+    font-weight: 800;
+    letter-spacing: -0.01em;
+  }
+
+  .brand-sub {
+    font-size: 0.78rem;
+    color: var(--text-muted);
+  }
+
+  .badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    padding: 3px 9px;
+    border-radius: 999px;
+    font-size: 0.76rem;
+    font-weight: 600;
+    border: 1px solid var(--border-strong);
+    background: var(--surface-2);
+    color: var(--text);
+  }
+
+  .badge-ok {
+    background: var(--success-bg);
+    color: var(--success);
+    border-color: transparent;
+  }
+
+  .badge-warn {
+    background: var(--warning-bg);
+    color: var(--warning);
+    border-color: transparent;
+  }
+
+  .badge-danger {
+    background: var(--danger-bg);
+    color: var(--danger);
+    border-color: transparent;
+  }
+
+  .header-actions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+  }
+
+  /* Kompaktný roll-up gombík po prihlásení */
+  .rollup-bar {
+    display: none;
+    max-width: 1220px;
+    margin: 10px auto 0 auto;
+    padding: 0 16px;
+  }
+
+  .rollup-inner {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    flex-wrap: wrap;
+    background: var(--surface);
+    border: 1.5px solid var(--border-strong);
+    border-radius: var(--radius);
+    padding: 7px 12px;
+    box-shadow: var(--shadow);
+  }
+
+  .container {
+    max-width: 1220px;
+    margin: 0 auto;
+    padding: 16px;
+  }
+
+  .nav-tabs {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-bottom: 16px;
+    border-bottom: 1.5px solid var(--border);
+    padding-bottom: 10px;
+  }
+
+  .tab-btn {
+    padding: 8px 14px;
+    border-radius: 8px;
+    border: 1.5px solid var(--border);
+    background: var(--surface);
+    color: var(--text);
+    font-weight: 600;
+    font-size: 0.9rem;
+    cursor: pointer;
+  }
+
+  .tab-btn.active {
+    background: var(--primary);
+    color: var(--primary-text);
+    border-color: var(--primary);
+  }
+
+  .card {
+    background: var(--surface);
+    border: 1.5px solid var(--border-strong);
+    border-radius: var(--radius);
+    padding: 16px;
+    box-shadow: var(--shadow);
+    margin-bottom: 16px;
+  }
+
+  .card-title {
+    margin: 0 0 12px 0;
+    font-size: 1.05rem;
+    font-weight: 700;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    flex-wrap: wrap;
+  }
+
+  .grid-2 {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+    gap: 12px;
+  }
+
+  .grid-3 {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+    gap: 12px;
+  }
+
+  .stats-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(175px, 1fr));
+    gap: 12px;
+    margin-bottom: 16px;
+  }
+
+  .stat-box {
+    background: var(--surface);
+    border: 1.5px solid var(--border-strong);
+    border-radius: var(--radius);
+    padding: 12px 14px;
+    box-shadow: var(--shadow);
+  }
+
+  .stat-label {
+    font-size: 0.8rem;
+    color: var(--text-muted);
+    font-weight: 600;
+  }
+
+  .stat-val {
+    font-size: 1.45rem;
+    font-weight: 800;
+    margin-top: 2px;
+  }
+
+  label {
+    display: block;
+    font-size: 0.83rem;
+    font-weight: 600;
+    margin-bottom: 4px;
+    color: var(--text);
+  }
+
+  input[type="text"],
+  input[type="number"],
+  input[type="date"],
+  input[type="password"],
+  input[type="tel"],
+  input[type="email"],
+  select,
+  textarea {
+    width: 100%;
+    padding: 9px 11px;
+    border-radius: 8px;
+    border: 1.5px solid var(--border-strong);
+    background: var(--surface);
+    color: var(--text);
+    font-size: 0.92rem;
+    font-family: inherit;
+  }
+
+  textarea {
+    min-height: 76px;
+    resize: vertical;
+  }
+
+  input:focus,
+  select:focus,
+  textarea:focus {
+    outline: 2px solid var(--primary);
+    outline-offset: 1px;
+  }
+
+  .form-row {
+    margin-bottom: 12px;
+  }
+
+  .btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    padding: 8px 13px;
+    border-radius: 8px;
+    border: 1.5px solid var(--border-strong);
+    background: var(--surface-2);
+    color: var(--text);
+    font-weight: 600;
+    font-size: 0.88rem;
+    cursor: pointer;
+    text-decoration: none;
+  }
+
+  .btn:hover {
+    filter: brightness(0.97);
+  }
+
+  .btn-sm {
+    padding: 5px 9px;
+    font-size: 0.8rem;
+  }
+
+  .btn-primary {
+    background: var(--primary);
+    border-color: var(--primary);
+    color: var(--primary-text);
+  }
+
+  .btn-primary:hover {
+    background: var(--primary-hover);
+    border-color: var(--primary-hover);
+  }
+
+  .btn-success {
+    background: var(--success);
+    border-color: var(--success);
+    color: #ffffff;
+  }
+
+  .btn-danger {
+    background: var(--danger);
+    border-color: var(--danger);
+    color: #ffffff;
+  }
+
+  .btn-group {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    align-items: center;
+  }
+
+  .vehicle-card {
+    border: 1.5px solid var(--border-strong);
+    border-radius: var(--radius);
+    padding: 14px;
+    background: var(--surface);
+    box-shadow: var(--shadow);
+    cursor: pointer;
+    transition: border-color 0.15s ease;
+  }
+
+  .vehicle-card:hover {
+    border-color: var(--primary);
+  }
+
+  .vehicle-spz {
+    font-size: 1.08rem;
+    font-weight: 800;
+    padding: 3px 8px;
+    border-radius: 6px;
+    border: 1.5px solid var(--border-strong);
+    background: var(--surface-2);
+    display: inline-block;
+  }
+
+  .entry-item {
+    border: 1.5px solid var(--border);
+    border-radius: var(--radius);
+    padding: 13px;
+    background: var(--surface);
+    margin-bottom: 10px;
+  }
+
+  .entry-meta {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    gap: 8px;
+    font-size: 0.84rem;
+    color: var(--text-muted);
+    margin-bottom: 6px;
+  }
+
+  .media-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+    gap: 10px;
+    margin-top: 10px;
+  }
+
+  .media-card {
+    border: 1.5px solid var(--border);
+    border-radius: 8px;
+    padding: 6px;
+    background: var(--surface-2);
+  }
+
+  .media-card img,
+  .media-card video {
+    width: 100%;
+    height: 115px;
+    object-fit: cover;
+    border-radius: 6px;
+    display: block;
+    background: #000;
+  }
+
+  .media-caption {
+    font-size: 0.78rem;
+    margin-top: 5px;
+    color: var(--text);
+    word-break: break-word;
+  }
+
+  .modal-backdrop {
+    position: fixed;
+    inset: 0;
+    background: rgba(15, 23, 42, 0.58);
+    display: none;
+    align-items: center;
+    justify-content: center;
+    padding: 14px;
+    z-index: 60;
+  }
+
+  .modal-backdrop.open {
+    display: flex;
+  }
+
+  .modal-box {
+    background: var(--surface);
+    color: var(--text);
+    border: 1.5px solid var(--border-strong);
+    border-radius: var(--radius);
+    max-width: 780px;
+    width: 100%;
+    max-height: 90vh;
+    overflow-y: auto;
+    padding: 18px;
+    box-shadow: 0 12px 32px rgba(0, 0, 0, 0.25);
+  }
+
+  .toast {
+    position: fixed;
+    bottom: 16px;
+    right: 16px;
+    background: var(--text);
+    color: var(--bg);
+    padding: 10px 14px;
+    border-radius: 8px;
+    font-weight: 600;
+    font-size: 0.88rem;
+    z-index: 80;
+    box-shadow: var(--shadow);
+    display: none;
+  }
+
+  .toast.show {
+    display: block;
+  }
+
+  .auth-wrap {
+    max-width: 460px;
+    margin: 36px auto;
+  }
+
+  .muted {
+    color: var(--text-muted);
+    font-size: 0.86rem;
+  }
+
+  .link-btn {
+    background: none;
+    border: none;
+    color: var(--primary);
+    font-weight: 700;
+    cursor: pointer;
+    padding: 0;
+    font-size: inherit;
+    text-decoration: underline;
+  }
+
+  .preview-box {
+    border: 1.5px dashed var(--border-strong);
+    border-radius: 8px;
+    padding: 12px;
+    background: var(--surface-2);
+    margin-top: 10px;
+  }
+
+  .pin-panel {
+    border: 1.5px solid var(--border-strong);
+    border-radius: 8px;
+    padding: 10px 12px;
+    background: var(--surface-2);
+    margin-top: 8px;
+  }
+
+  @media print {
+    .app-header,
+    .rollup-bar,
+    .nav-tabs,
+    .no-print,
+    .toast {
+      display: none !important;
+    }
+    body {
+      background: #ffffff !important;
+      color: #000000 !important;
+    }
+    .card,
+    .entry-item {
+      border: 1px solid #444 !important;
+      box-shadow: none !important;
+    }
+  }
+
+  .cam-video-wrap {
+    position: relative;
+    background: #000;
+    border-radius: 8px;
+    overflow: hidden;
+    border: 1.5px solid var(--border-strong);
+  }
+  .cam-video-wrap video {
+    width: 100%;
+    max-height: 360px;
+    display: block;
+    object-fit: cover;
+  }
+  .photo-ctrl-bar {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    align-items: center;
+    margin-bottom: 6px;
+  }
+  .photo-ctrl-bar select {
+    width: auto;
+    padding: 5px 8px;
+    font-size: 0.82rem;
+  }
+
+</style>
+</head>
+<body data-theme="white">
+
+<header id="mainTopHeader" class="app-header">
+  <div class="header-inner">
+    <div class="brand">
+      <div>
+        <div id="appBrandTitle" class="brand-title">ServisLog</div>
+        <div class="brand-sub">100 % lokálne • Bez externých serverov • Zálohy cez súbor</div>
+      </div>
+      <span id="backupStatusBadge" class="badge badge-ok" title="Stav lokálnych bodov obnovy">Záloha: pripravená</span>
+      <span id="storageUsage" class="muted" style="font-size:0.8rem;"></span>
+    </div>
+
+    <div class="header-actions no-print">
+      <label for="headerThemeSelect" class="muted" style="margin:0;">Pozadie:</label>
+      <select id="headerThemeSelect" style="width:auto;padding:5px 8px;font-size:0.82rem;">
+        <option value="white">Výrazná biela</option>
+        <option value="gray">Jemne sivá</option>
+        <option value="warm">Teplý papier</option>
+        <option value="dark">Tmavé</option>
+      </select>
+
+      <button type="button" class="btn btn-sm" id="btnQuickExport">Export .JSON</button>
+      <button type="button" class="btn btn-sm" id="btnSampleData">Ukážkové dáta</button>
+      <button type="button" class="btn btn-sm" id="btnLockApp" style="display:none;">Uzamknúť</button>
+    </div>
+  </div>
+</header>
+
+<!-- Kompaktný gombík po zrolovaní vrchného panela -->
+<div id="headerRollupBar" class="rollup-bar no-print">
+  <div class="rollup-inner">
+    <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+      <strong id="rollupAppName" style="font-size:0.95rem;">ServisLog</strong>
+      <span class="badge">Panel zrolovaný</span>
+    </div>
+    <button type="button" class="btn btn-primary btn-sm" id="btnExpandHeader">Rozbaliť panel</button>
+  </div>
+</div>
+
+<main class="container">
+  <!-- Lokálne prihlásenie / zámok -->
+  <section id="authSection" class="auth-wrap">
+    <div class="card">
+      <div class="card-title">
+        <span id="authTitle">Lokálne prihlásenie</span>
+        <span class="badge">Len toto zariadenie</span>
+      </div>
+      <p class="muted" style="margin-top:0;">
+        Účet aj všetky záznamy zostávajú iba v tomto prehliadači v mobile alebo počítači. Žiadne údaje sa neodosielajú na žiadny externý server.
+      </p>
+
+      <div class="form-row">
+        <label for="authAccountSelect">Lokálny účet v zariadení</label>
+        <select id="authAccountSelect"></select>
+      </div>
+
+      <div class="form-row" id="newAccountNameRow" style="display:none;">
+        <label for="newAccountName">Názov dielne / profilu</label>
+        <input type="text" id="newAccountName" placeholder="napr. Moja dielňa alebo Majiteľ" />
+      </div>
+
+      <div class="form-row">
+        <label for="customAppNameInput">Vlastný názov aplikácie (namiesto ServisLog)</label>
+        <input type="text" id="customAppNameInput" placeholder="napr. Môj denník / Dielňa" />
+      </div>
+
+      <div class="form-row">
+        <label for="authPin">Prístupový PIN / heslo (voliteľné)</label>
+        <input type="password" id="authPin" placeholder="Môžete nechať prázdne pre rýchly vstup" />
+        <div id="accountPinStatus" class="muted" style="margin-top:4px;"></div>
+
+        <div id="pinManageBox" class="pin-panel" style="display:none;">
+          <div style="font-weight:700;font-size:0.84rem;margin-bottom:6px;">Správa PINu pre vybraný účet:</div>
+          <label style="display:flex;align-items:center;gap:8px;font-weight:600;cursor:pointer;margin-bottom:6px;">
+            <input type="checkbox" id="chkRemovePin" style="width:auto;" />
+            <span>Zrušiť ochranu PINom po prihlásení (alebo ihneď)</span>
+          </label>
+          <button type="button" class="btn btn-danger btn-sm" id="btnRemovePinNow">Zrušiť PIN pre tento účet</button>
+        </div>
+      </div>
+
+      <div class="btn-group">
+        <button type="button" class="btn btn-primary" id="btnLoginSubmit">Vstúpiť lokálne</button>
+        <button type="button" class="btn" id="btnToggleNewAccount">Nový lokálny účet</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- Hlavná aplikácia -->
+  <section id="appSection" style="display:none;">
+    <div class="nav-tabs no-print">
+      <button type="button" class="tab-btn active" data-tab="overview">Prehľad &amp; Zápis</button>
+      <button type="button" class="tab-btn" data-tab="vehicles">Vozidlá a stroje</button>
+      <button type="button" class="tab-btn" data-tab="entries">Servisné úkony</button>
+      <button type="button" class="tab-btn" data-tab="backup">Záloha &amp; Prenos (.JSON)</button>
+      <button type="button" class="tab-btn" id="tabVehicleDetailBtn" data-tab="detail" style="display:none;">Detail vozidla</button>
+    </div>
+
+    <!-- Rýchle vyhľadávanie podľa ŠPZ, mena, telefónu -->
+    <div class="card no-print">
+      <div class="grid-2" style="align-items:end;">
+        <div>
+          <label for="globalSearchInput">Rýchle vyhľadávanie (ŠPZ / výrobné číslo, meno, telefón, popis)</label>
+          <input type="text" id="globalSearchInput" placeholder="napr. PO482, Novák, 0905..., traktor, brzdy..." />
+        </div>
+        <div class="btn-group">
+          <button type="button" class="btn" id="btnClearSearch">Vymazať filter</button>
+          <button type="button" class="btn btn-primary" id="btnOpenNewVehicle">+ Nové vozidlo / stroj</button>
+          <button type="button" class="btn btn-success" id="btnOpenNewEntry">+ Nový servisný úkon</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- ZÁLOŽKA 1: PREHĽAD & ZÁPIS -->
+    <div id="tab-overview" class="tab-panel">
+      <div class="stats-grid">
+        <div class="stat-box">
+          <div class="stat-label">Vozidlá a stroje</div>
+          <div class="stat-val" id="statVehicles">0</div>
+        </div>
+        <div class="stat-box">
+          <div class="stat-label">Servisné úkony</div>
+          <div class="stat-val" id="statEntries">0</div>
+        </div>
+        <div class="stat-box">
+          <div class="stat-label">Celkové náklady</div>
+          <div class="stat-val" id="statCost">0,00 €</div>
+        </div>
+        <div class="stat-box">
+          <div class="stat-label">Aktívny lokálny účet</div>
+          <div class="stat-val" id="statAccountName" style="font-size:1.05rem;margin-top:6px;">—</div>
+        </div>
+      </div>
+
+      <div class="grid-2">
+        <div class="card">
+          <h2 class="card-title">Rýchly zápis servisného úkonu</h2>
+          <form id="quickEntryForm">
+            <div class="grid-2">
+              <div class="form-row">
+                <label for="qeVehicleId">Vozidlo / stroj *</label>
+                <select id="qeVehicleId" required></select>
+              </div>
+              <div class="form-row">
+                <label for="qeDate">Dátum úkonu *</label>
+                <input type="date" id="qeDate" required />
+              </div>
+            </div>
+
+            <div class="grid-2">
+              <div class="form-row">
+                <label for="qeMileage">Stav km / motohodín</label>
+                <input type="text" id="qeMileage" placeholder="napr. 184 500 km alebo 1 240 mth" />
+              </div>
+              <div class="form-row">
+                <label for="qePrice">Cena spolu (€)</label>
+                <input type="number" step="0.01" id="qePrice" placeholder="0.00" />
+              </div>
+            </div>
+
+            <div class="form-row">
+              <label for="qeTitle">Vykonaný servisný úkon *</label>
+              <input type="text" id="qeTitle" required placeholder="napr. Výmena predných platničiek a kotúčov" />
+            </div>
+
+            <div class="form-row">
+              <label for="qeParts">Použité diely / kvapaliny / poznámky</label>
+              <textarea id="qeParts" placeholder="napr. Platničky Brembo, motorový olej 5W-30, odporúčaná kontrola zadných tlmičov..."></textarea>
+            </div>
+
+            <div class="form-row">
+              <label for="qeMedia">Fotografie alebo krátke videá (mobil / PC)</label>
+              <div class="photo-ctrl-bar">
+                <button type="button" class="btn btn-sm btn-primary" id="btnOpenCameraQuick">Odfotiť diel z aplikácie</button>
+                <label for="qePhotoQuality" class="muted" style="margin:0;">Kvalita fotiek:</label>
+                <select id="qePhotoQuality" class="photo-quality-select">
+                  <option value="high">Vysoká (max 1600 px, 85 %)</option>
+                  <option value="medium" selected>Stredná (max 1280 px, 72 %)</option>
+                  <option value="low">Úsporná (max 960 px, 58 %)</option>
+                </select>
+              </div>
+              <input type="file" id="qeMedia" accept="image/*,video/*" capture="environment" multiple />
+              <div id="qeMediaPreview" class="media-grid"></div>
+            </div>
+
+            <button type="submit" class="btn btn-primary">Uložiť úkon (zaradí sa navrch)</button>
+          </form>
+        </div>
+
+        <div class="card">
+          <h2 class="card-title">
+            <span>Posledné servisné úkony (zvrchu nadol)</span>
+            <button type="button" class="link-btn" id="btnGoAllEntries">Zobraziť všetky</button>
+          </h2>
+          <div id="recentEntriesList"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ZÁLOŽKA 2: VOZIDLÁ A STROJE -->
+    <div id="tab-vehicles" class="tab-panel" style="display:none;">
+      <div class="card">
+        <div class="card-title">
+          <span>Evidencia vozidiel a strojov</span>
+          <button type="button" class="btn btn-primary btn-sm" id="btnAddVehicleTab">+ Pridať vozidlo / stroj</button>
+        </div>
+        <div id="vehiclesGrid" class="grid-3"></div>
+      </div>
+    </div>
+
+    <!-- ZÁLOŽKA 3: SERVISNÉ ÚKONY -->
+    <div id="tab-entries" class="tab-panel" style="display:none;">
+      <div class="card">
+        <div class="card-title">
+          <span>Všetky servisné úkony (najnovšie zvrchu nadol)</span>
+          <button type="button" class="btn btn-success btn-sm" id="btnAddEntryTab">+ Zapísať úkon</button>
+        </div>
+        <div id="allEntriesList"></div>
+      </div>
+    </div>
+
+    <!-- ZÁLOŽKA 4: ZÁLOHA & PRENOS (.JSON) -->
+    <div id="tab-backup" class="tab-panel" style="display:none;">
+      <div class="grid-2">
+        <div class="card">
+          <h2 class="card-title">Export a odoslanie majiteľovi / na iné zariadenie</h2>
+          <p class="muted">
+            Stiahnite záložný súbor <strong>.JSON</strong>. Môžete ho poslať e-mailom alebo cez správu majiteľovi (alebo sebe na iný mobil/PC), kde sa dá jednoducho načítať a skontrolovať vykonanú prácu.
+          </p>
+
+          <div class="form-row">
+            <label for="customAppNameBackupInput">Vlastný názov aplikácie (namiesto ServisLog)</label>
+            <input type="text" id="customAppNameBackupInput" placeholder="napr. Môj denník / Dielňa" />
+          </div>
+
+          <div class="form-row">
+            <label for="backupPrefixInput">Vlastný názov / cesta (prefix súboru)</label>
+            <input type="text" id="backupPrefixInput" placeholder="napr. servislog-dielna-majitel" />
+          </div>
+
+          <div class="btn-group" style="margin-bottom:12px;">
+            <button type="button" class="btn btn-primary" id="btnExportJsonFile">Stiahnuť zálohu (.JSON)</button>
+            <button type="button" class="btn" id="btnSaveAsJsonFile">Uložiť ako / Vybrať miesto...</button>
+          </div>
+
+          <div class="preview-box">
+            <div style="font-weight:700;margin-bottom:4px;">Nastavený priečinok / cesta:</div>
+            <div id="customPathInfo" class="muted">Predvolený priečinok prehliadača (Stiahnuté súbory)</div>
+            <div style="margin-top:8px;">
+              <button type="button" class="btn btn-sm" id="btnChooseFolder">Vybrať priečinok (ak prehliadač podporuje)</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="card">
+          <h2 class="card-title">Načítanie zálohy a body obnovy</h2>
+          <p class="muted">
+            Vyberte <strong>.JSON</strong> súbor (napríklad prijatý e-mailom od dielne). Najprv uvidíte náhľad obsahu a zvolíte, či dáta <strong>zlúčiť</strong> alebo <strong>nahradiť</strong>.
+          </p>
+
+          <div class="form-row">
+            <label for="importJsonInput">Načítať zálohu zo súboru (.JSON)</label>
+            <input type="file" id="importJsonInput" accept=".json,application/json" />
+          </div>
+
+          <div id="importPreviewBox" class="preview-box" style="display:none;"></div>
+
+          <div style="margin-top:16px;">
+            <h3 style="margin:0 0 8px 0;font-size:0.95rem;">Automatické body obnovy v prehliadači</h3>
+            <div id="restorePointsList"></div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ZÁLOŽKA 5: DETAIL VOZIDLA -->
+    <div id="tab-detail" class="tab-panel" style="display:none;">
+      <div class="card">
+        <div class="card-title">
+          <button type="button" class="btn btn-sm" id="btnBackFromDetail">← Späť</button>
+          <div class="btn-group">
+            <button type="button" class="btn btn-sm" id="btnEditCurrentVehicle">Upraviť vozidlo</button>
+            <button type="button" class="btn btn-success btn-sm" id="btnAddEntryForCurrentVehicle">+ Nový úkon</button>
+            <button type="button" class="btn btn-danger btn-sm" id="btnDeleteCurrentVehicle">Zmazať vozidlo</button>
+          </div>
+        </div>
+        <div id="vehicleDetailContent"></div>
+      </div>
+
+      <div class="card">
+        <h3 class="card-title">Servisná história vozidla / stroja (najnovšie zvrchu nadol)</h3>
+        <div id="vehicleDetailEntries"></div>
+      </div>
+    </div>
+  </section>
+</main>
+
+<!-- MODÁLNE OKNO PRE VOZIDLO -->
+<div id="vehicleModal" class="modal-backdrop" aria-hidden="true">
+  <div class="modal-box">
+    <div class="card-title">
+      <span id="vehicleModalTitle">Nové vozidlo / stroj</span>
+      <button type="button" class="btn btn-sm" data-close-modal="vehicleModal">Zavrieť</button>
+    </div>
+    <form id="vehicleForm">
+      <input type="hidden" id="vEditId" />
+      <div class="grid-2">
+        <div class="form-row">
+          <label for="vSpz">ŠPZ / EČV / Výrobné číslo *</label>
+          <input type="text" id="vSpz" required placeholder="napr. PO-482CK alebo ZETOR-01" />
+        </div>
+        <div class="form-row">
+          <label for="vName">Názov / Značka a model *</label>
+          <input type="text" id="vName" required placeholder="napr. Škoda Octavia alebo Zetor 7245" />
+        </div>
+      </div>
+
+      <div class="grid-3">
+        <div class="form-row">
+          <label for="vOwner">Meno majiteľa / zákazníka</label>
+          <input type="text" id="vOwner" placeholder="napr. Jozef Kováč" />
+        </div>
+        <div class="form-row">
+          <label for="vPhone">Telefón</label>
+          <input type="tel" id="vPhone" placeholder="napr. +421 905 123 456" />
+        </div>
+        <div class="form-row">
+          <label for="vEmail">E-mail</label>
+          <input type="email" id="vEmail" placeholder="napr. majitel@example.sk" />
+        </div>
+      </div>
+
+      <div class="grid-2">
+        <div class="form-row">
+          <label for="vMileage">Aktuálny stav km / motohodín</label>
+          <input type="text" id="vMileage" placeholder="napr. 184 500 km" />
+        </div>
+        <div class="form-row">
+          <label for="vStk">STK / EK / Revízia do</label>
+          <input type="date" id="vStk" />
+        </div>
+      </div>
+
+      <div class="form-row">
+        <label for="vNote">Poznámka k vozidlu / stroju</label>
+        <textarea id="vNote" placeholder="napr. Špecifiká, VIN, poznámky z predošlých kontrol..."></textarea>
+      </div>
+
+      <div class="btn-group">
+        <button type="submit" class="btn btn-primary">Uložiť vozidlo / stroj</button>
+        <button type="button" class="btn" data-close-modal="vehicleModal">Zrušiť</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<!-- MODÁLNE OKNO PRE SERVISNÝ ÚKON -->
+<div id="entryModal" class="modal-backdrop" aria-hidden="true">
+  <div class="modal-box">
+    <div class="card-title">
+      <span id="entryModalTitle">Servisný úkon</span>
+      <button type="button" class="btn btn-sm" data-close-modal="entryModal">Zavrieť</button>
+    </div>
+    <form id="entryForm">
+      <input type="hidden" id="eEditId" />
+      <div class="grid-2">
+        <div class="form-row">
+          <label for="eVehicleId">Vozidlo / stroj *</label>
+          <select id="eVehicleId" required></select>
+        </div>
+        <div class="form-row">
+          <label for="eDate">Dátum *</label>
+          <input type="date" id="eDate" required />
+        </div>
+      </div>
+
+      <div class="grid-3">
+        <div class="form-row">
+          <label for="eMileage">Stav km / motohodín</label>
+          <input type="text" id="eMileage" placeholder="napr. 185 000 km" />
+        </div>
+        <div class="form-row">
+          <label for="ePrice">Cena (€)</label>
+          <input type="number" step="0.01" id="ePrice" placeholder="0.00" />
+        </div>
+        <div class="form-row">
+          <label for="eStatus">Stav</label>
+          <select id="eStatus">
+            <option value="Dokončené">Dokončené</option>
+            <option value="Rozpracované">Rozpracované</option>
+            <option value="Odporúčané do budúcna">Odporúčané do budúcna</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="form-row">
+        <label for="eTitle">Popis úkonu *</label>
+        <input type="text" id="eTitle" required placeholder="napr. Výmena rozvodov a vodnej pumpy" />
+      </div>
+
+      <div class="form-row">
+        <label for="eParts">Použité diely, materiál, odporúčania</label>
+        <textarea id="eParts"></textarea>
+      </div>
+
+      <div class="form-row">
+        <label for="eMedia">Pridať fotky alebo krátke videá</label>
+        <div class="photo-ctrl-bar">
+          <button type="button" class="btn btn-sm btn-primary" id="btnOpenCameraModal">Odfotiť diel z aplikácie</button>
+          <label for="ePhotoQuality" class="muted" style="margin:0;">Kvalita fotiek:</label>
+          <select id="ePhotoQuality" class="photo-quality-select">
+            <option value="high">Vysoká (max 1600 px, 85 %)</option>
+            <option value="medium" selected>Stredná (max 1280 px, 72 %)</option>
+            <option value="low">Úsporná (max 960 px, 58 %)</option>
+          </select>
+        </div>
+        <input type="file" id="eMedia" accept="image/*,video/*" capture="environment" multiple />
+        <div id="eMediaPreview" class="media-grid"></div>
+      </div>
+
+      <div class="btn-group">
+        <button type="submit" class="btn btn-primary">Uložiť úkon</button>
+        <button type="button" class="btn" data-close-modal="entryModal">Zrušiť</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<!-- MODÁLNE OKNO PROTOKOLU A ODOSLANIA -->
+<div id="protocolModal" class="modal-backdrop" aria-hidden="true">
+  <div class="modal-box">
+    <div class="card-title">
+      <span>Servisný protokol / Zhrnutie úkonu</span>
+      <button type="button" class="btn btn-sm" data-close-modal="protocolModal">Zavrieť</button>
+    </div>
+    <div id="protocolBody" class="preview-box" style="background:var(--surface);"></div>
+    <div class="btn-group no-print" style="margin-top:12px;">
+      <button type="button" class="btn btn-primary" id="btnPrintProtocol">Tlačiť / Uložiť PDF</button>
+      <a id="btnSendWhatsApp" class="btn btn-success" target="_blank" rel="noopener">WhatsApp</a>
+      <a id="btnSendEmail" class="btn" href="#">E-mail</a>
+      <a id="btnSendSms" class="btn" href="#">SMS</a>
+    </div>
+  </div>
+</div>
+
+<!-- MODÁLNE OKNO FOTENIA DIELU Z APLIKÁCIE -->
+<div id="cameraModal" class="modal-backdrop" aria-hidden="true">
+  <div class="modal-box" style="max-width:580px;">
+    <div class="card-title">
+      <span>Odfotiť diel priamo z aplikácie</span>
+      <button type="button" class="btn btn-sm" id="btnCloseCameraModal">Zavrieť</button>
+    </div>
+    <div class="photo-ctrl-bar" style="margin-bottom:10px;">
+      <label for="camQualitySelect" class="muted" style="margin:0;">Kvalita:</label>
+      <select id="camQualitySelect" class="photo-quality-select">
+        <option value="high">Vysoká (max 1600 px, 85 %)</option>
+        <option value="medium" selected>Stredná (max 1280 px, 72 %)</option>
+        <option value="low">Úsporná (max 960 px, 58 %)</option>
+      </select>
+      <button type="button" class="btn btn-sm" id="btnSwitchCamera">Prepnúť kameru</button>
+    </div>
+    <div class="cam-video-wrap">
+      <video id="cameraStreamVideo" autoplay playsinline muted></video>
+    </div>
+    <div id="cameraStatusText" class="muted" style="margin-top:8px;">Spúšťam kameru...</div>
+    <button type="button" class="btn btn-primary" id="btnCamFallback" style="display:none;margin-top:10px;width:100%;">Otvoriť fotoaparát zariadenia</button>
+    <div class="btn-group" style="margin-top:12px;">
+      <button type="button" class="btn btn-success" id="btnSnapPhoto">Urobiť fotku dielu</button>
+      <button type="button" class="btn" id="btnCancelCamera">Zrušiť</button>
+    </div>
+  </div>
+</div>
+
+<div id="toast" class="toast"></div>
+
+<script>
+(function () {
+  const STORAGE_KEY_ACCOUNTS = "servislog_local_accounts_v1";
+  const STORAGE_KEY_ACTIVE = "servislog_local_active_v1";
+  const STORAGE_KEY_THEME = "servislog_local_theme_v1";
+  const STORAGE_KEY_APP_NAME = "servislog_custom_app_name_v1";
+  const SESSION_KEY_UNLOCKED = "servislog_local_unlocked_v1";
+  const SESSION_KEY_SLEEPING = "servislog_local_sleeping_v1";
+
+  function dataPrefix(accId) {
+    return "servislog_local_data_v1_" + accId;
+  }
+
+  function restorePrefix(accId) {
+    return "servislog_local_restore_v1_" + accId;
+  }
+
+  function uid() {
+    return "id_" + Date.now().toString(36) + "_" + Math.random().toString(36).slice(2, 7);
+  }
+
+  function nowIso() {
+    return new Date().toISOString();
+  }
+
+  function todayStr() {
+    return new Date().toISOString().slice(0, 10);
+  }
+
+  function formatEur(val) {
+    const num = Number(val || 0);
+    return num.toLocaleString("sk-SK", { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + " €";
+  }
+
+  function normalizeText(str) {
+    return (str || "")
+      .toString()
+      .toLowerCase()
+      .normalize("NFD")
+      .replace(/[\u0300-\u036f]/g, "")
+      .replace(/[\s\-_\/+().]/g, "");
+  }
+
+  function showToast(msg) {
+    const el = document.getElementById("toast");
+    el.textContent = msg;
+    el.classList.add("show");
+    clearTimeout(showToast._t);
+    showToast._t = setTimeout(() => el.classList.remove("show"), 2600);
+  }
+
+  function getCustomAppName() {
+    const val = (localStorage.getItem(STORAGE_KEY_APP_NAME) || "").trim();
+    return val || "ServisLog";
+  }
+
+  function setCustomAppName(name) {
+    const clean = (name || "").trim();
+    if (clean) {
+      localStorage.setItem(STORAGE_KEY_APP_NAME, clean);
+    } else {
+      localStorage.removeItem(STORAGE_KEY_APP_NAME);
+    }
+    applyCustomAppNameToUi();
+  }
+
+  function applyCustomAppNameToUi() {
+    const displayTitle = getCustomAppName();
+    document.title = displayTitle + " — Lokálna evidencia servisných úkonov";
+    const brandEl = document.getElementById("appBrandTitle");
+    if (brandEl) brandEl.textContent = displayTitle;
+    const rollupNameEl = document.getElementById("rollupAppName");
+    if (rollupNameEl) rollupNameEl.textContent = displayTitle;
+
+    const rawStored = localStorage.getItem(STORAGE_KEY_APP_NAME) || "";
+    const authInp = document.getElementById("customAppNameInput");
+    if (authInp && document.activeElement !== authInp) authInp.value = rawStored;
+    const bakInp = document.getElementById("customAppNameBackupInput");
+    if (bakInp && document.activeElement !== bakInp) bakInp.value = rawStored;
+  }
+
+  function loadAccounts() {
+    try {
+      const raw = localStorage.getItem(STORAGE_KEY_ACCOUNTS);
+      if (raw) {
+        const parsed = JSON.parse(raw);
+        if (Array.isArray(parsed) && parsed.length) return parsed;
+      }
+    } catch (e) {}
+    const def = [{ id: "acc_default", name: "Hlavná dielňa (Lokálne)", pinHash: "" }];
+    saveAccounts(def);
+    return def;
+  }
+
+  function saveAccounts(list) {
+    localStorage.setItem(STORAGE_KEY_ACCOUNTS, JSON.stringify(list));
+  }
+
+  function simpleHash(str) {
+    if (!str) return "";
+    let h = 2166136261;
+    for (let i = 0; i < str.length; i++) {
+      h ^= str.charCodeAt(i);
+      h = Math.imul(h, 16777619);
+    }
+    return (h >>> 0).toString(16);
+  }
+
+  function createEmptyStore() {
+    return {
+      vehicles: [],
+      entries: [],
+      backupPrefix: "servislog-zaloha",
+      customFolderName: "",
+      updatedAt: nowIso()
+    };
+  }
+
+  function loadStore(accId) {
+    try {
+      const raw = localStorage.getItem(dataPrefix(accId));
+      if (raw) {
+        const p = JSON.parse(raw);
+        const res = {
+          vehicles: Array.isArray(p.vehicles) ? p.vehicles : [],
+          entries: Array.isArray(p.entries) ? p.entries : [],
+          backupPrefix: p.backupPrefix || "servislog-zaloha",
+          customFolderName: p.customFolderName || "",
+          updatedAt: p.updatedAt || nowIso()
+        };
+        hydrateMedia(accId, res);
+        if (mediaReady && hasUnpersisted(accId, res)) scheduleResave(accId); // migrácia starých dát
+        return res;
+      }
+    } catch (e) {}
+    return createEmptyStore();
+  }
+
+  // ---- Médiá v IndexedDB (v localStorage ostávajú len texty a ID) ----
+  const MEDIA = {};            // "účet|id" -> data URL
+  const PERSISTED = new Set(); // kľúče potvrdené v IndexedDB
+  const INFLIGHT = new Set();
+  let mediaDb = null;
+  let mediaReady = false;
+  let resaveTimer = null;
+
+  function mKey(accId, id) { return accId + "|" + id; }
+
+  function idbOpenMedia() {
+    return new Promise((res) => {
+      try {
+        const r = indexedDB.open("servislog-media", 1);
+        r.onupgradeneeded = () => r.result.createObjectStore("m");
+        r.onsuccess = () => { mediaDb = r.result; res(true); };
+        r.onerror = () => res(false);
+      } catch (e) { res(false); }
+    });
+  }
+  function idbLoadAllMedia() {
+    return new Promise((res) => {
+      if (!mediaDb) return res();
+      try {
+        const rq = mediaDb.transaction("m").objectStore("m").openCursor();
+        rq.onsuccess = () => {
+          const c = rq.result;
+          if (c) { MEDIA[c.key] = c.value; PERSISTED.add(c.key); c.continue(); } else res();
+        };
+        rq.onerror = () => res();
+      } catch (e) { res(); }
+    });
+  }
+  function idbPutMedia(key, val) {
+    return new Promise((res) => {
+      if (!mediaDb) return res(false);
+      try {
+        const tx = mediaDb.transaction("m", "readwrite");
+        tx.objectStore("m").put(val, key);
+        tx.oncomplete = () => res(true);
+        tx.onerror = tx.onabort = () => res(false);
+      } catch (e) { res(false); }
+    });
+  }
+  function idbDelMedia(key) {
+    try { mediaDb.transaction("m", "readwrite").objectStore("m").delete(key); } catch (e) {}
+  }
+
+  function hydrateMedia(accId, storeObj) {
+    storeObj.entries.forEach((en) => (en.media || []).forEach((m) => {
+      if (!m.src) { const v = MEDIA[mKey(accId, m.id)]; if (v) m.src = v; }
+    }));
+  }
+  function hasUnpersisted(accId, storeObj) {
+    return storeObj.entries.some((en) => (en.media || []).some((m) => m.src && !PERSISTED.has(mKey(accId, m.id))));
+  }
+  function scheduleResave(accId) {
+    clearTimeout(resaveTimer);
+    resaveTimer = setTimeout(() => {
+      if (currentAccountId === accId) saveStore(accId, store, false);
+    }, 300);
+  }
+
+  // Kópia dát bez base64 (len pre médiá už potvrdené v IndexedDB)
+  function serializeStore(accId, storeObj) {
+    return Object.assign({}, storeObj, {
+      entries: storeObj.entries.map((en) => {
+        if (!Array.isArray(en.media) || !en.media.length) return en;
+        return Object.assign({}, en, {
+          media: en.media.map((m) => {
+            const k = mKey(accId, m.id);
+            if (PERSISTED.has(k)) { const c = Object.assign({}, m); delete c.src; return c; }
+            if (m.src && mediaDb && !INFLIGHT.has(k)) {
+              INFLIGHT.add(k);
+              MEDIA[k] = m.src;
+              idbPutMedia(k, m.src).then((ok) => {
+                INFLIGHT.delete(k);
+                if (ok) { PERSISTED.add(k); scheduleResave(accId); }
+              });
+            }
+            return m;
+          })
+        });
+      })
+    });
+  }
+
+  function cleanupMedia(accId, storeObj) {
+    if (!mediaReady) return;
+    const keep = new Set();
+    const addAll = (o) => (o.entries || []).forEach((en) => (en.media || []).forEach((m) => keep.add(mKey(accId, m.id))));
+    addAll(storeObj);
+    loadRestorePoints(accId).forEach((p) => { if (p && p.data) addAll(p.data); });
+    Array.from(PERSISTED).forEach((k) => {
+      if (k.startsWith(accId + "|") && !keep.has(k)) { idbDelMedia(k); PERSISTED.delete(k); delete MEDIA[k]; }
+    });
+  }
+
+  function updateStorageInfo() {
+    const el = document.getElementById("storageUsage");
+    if (!el || !navigator.storage || !navigator.storage.estimate) return;
+    navigator.storage.estimate().then((e) => {
+      if (!e || !e.usage) return;
+      const mb = (e.usage / 1048576).toFixed(1);
+      el.textContent = "Využité miesto: " + mb + " MB" + (e.quota ? " z " + Math.round(e.quota / 1048576) + " MB" : "");
+    }).catch(() => {});
+  }
+
+  function saveStore(accId, storeObj, createRestorePoint = true) {
+    storeObj.updatedAt = nowIso();
+    const json = JSON.stringify(serializeStore(accId, storeObj));
+    try {
+      localStorage.setItem(dataPrefix(accId), json);
+    } catch (e) {
+      try { localStorage.removeItem(restorePrefix(accId)); localStorage.setItem(dataPrefix(accId), json); }
+      catch (e2) {
+        showToast("Úložisko je plné – údaje sa NEULOŽILI. Exportujte zálohu (.JSON) a odstráňte staré fotky/videá.");
+        return false;
+      }
+    }
+    if (createRestorePoint) pushRestorePoint(accId, storeObj);
+    cleanupMedia(accId, storeObj);
+    updateBackupBadge();
+    updateStorageInfo();
+    return true;
+  }
+
+  function loadRestorePoints(accId) {
+    try {
+      const raw = localStorage.getItem(restorePrefix(accId));
+      if (raw) {
+        const arr = JSON.parse(raw);
+        if (Array.isArray(arr)) return arr;
+      }
+    } catch (e) {}
+    return [];
+  }
+
+  function pushRestorePoint(accId, storeObj) {
+    // Body obnovy držia len odkazy na médiá (samotné súbory sú v IndexedDB).
+    const points = loadRestorePoints(accId);
+    const light = JSON.parse(JSON.stringify(Object.assign({}, storeObj, {
+      entries: storeObj.entries.map((en) => Object.assign({}, en, {
+        media: (en.media || []).map((m) => { const c = Object.assign({}, m); delete c.src; return c; })
+      }))
+    })));
+    points.unshift({
+      id: uid(),
+      createdAt: nowIso(),
+      vehiclesCount: storeObj.vehicles.length,
+      entriesCount: storeObj.entries.length,
+      data: light
+    });
+    if (points.length > 10) points.length = 10;
+    try {
+      localStorage.setItem(restorePrefix(accId), JSON.stringify(points));
+    } catch (e) {
+      try { localStorage.setItem(restorePrefix(accId), JSON.stringify(points.slice(0, 2))); } catch (e2) {}
+    }
+  }
+
+  function updateBackupBadge() {
+    const badge = document.getElementById("backupStatusBadge");
+    if (!currentAccountId) return;
+    const pts = loadRestorePoints(currentAccountId);
+    if (pts.length > 0) {
+      const t = new Date(pts[0].createdAt).toLocaleTimeString("sk-SK", { hour: "2-digit", minute: "2-digit" });
+      badge.textContent = "Lokálna záloha (" + t + ")";
+      badge.className = "badge badge-ok";
+    } else {
+      badge.textContent = "Bez bodu obnovy";
+      badge.className = "badge badge-warn";
+    }
+  }
+
+  let accounts = loadAccounts();
+  let currentAccountId = null;
+  let store = createEmptyStore();
+  let activeDetailVehicleId = null;
+  let pendingImportPayload = null;
+  let draftQuickMedia = [];
+  let draftModalMedia = [];
+  let dirHandleCache = null;
+
+  // Zbalenie vrchného panela do kompaktného gombíka po prihlásení
+  function setHeaderRolledUp(rolledUp) {
+    const hdr = document.getElementById("mainTopHeader");
+    const bar = document.getElementById("headerRollupBar");
+    if (!currentAccountId) {
+      hdr.style.display = "block";
+      bar.style.display = "none";
+      return;
+    }
+    if (rolledUp) {
+      hdr.style.display = "none";
+      bar.style.display = "block";
+    } else {
+      hdr.style.display = "block";
+      bar.style.display = "none";
+    }
+  }
+
+  document.getElementById("btnExpandHeader").addEventListener("click", () => {
+    setHeaderRolledUp(false);
+  });
+
+  // Vlastný názov aplikácie
+  document.getElementById("customAppNameInput").addEventListener("input", (e) => {
+    setCustomAppName(e.target.value);
+  });
+
+  document.getElementById("customAppNameBackupInput").addEventListener("input", (e) => {
+    setCustomAppName(e.target.value);
+  });
+
+  applyCustomAppNameToUi();
+
+  // Téma
+  function applyTheme(theme) {
+    document.body.setAttribute("data-theme", theme || "white");
+    localStorage.setItem(STORAGE_KEY_THEME, theme || "white");
+    const sel = document.getElementById("headerThemeSelect");
+    if (sel) sel.value = theme || "white";
+  }
+
+  applyTheme(localStorage.getItem(STORAGE_KEY_THEME) || "white");
+
+  document.getElementById("headerThemeSelect").addEventListener("change", (e) => {
+    applyTheme(e.target.value);
+  });
+
+  // Správa PINu a prihlásenia
+  function syncAccountPinUi() {
+    const isNew = document.getElementById("newAccountNameRow").style.display !== "none";
+    const selId = document.getElementById("authAccountSelect").value;
+    const acc = accounts.find((a) => a.id === selId);
+    const statusEl = document.getElementById("accountPinStatus");
+    const pinManageBox = document.getElementById("pinManageBox");
+    const chkRemove = document.getElementById("chkRemovePin");
+
+    if (isNew) {
+      statusEl.textContent = "Nový účet: PIN môžete nechať prázdny.";
+      pinManageBox.style.display = "none";
+      if (chkRemove) chkRemove.checked = false;
+      return;
+    }
+
+    if (acc && acc.pinHash) {
+      statusEl.textContent = "Účet má nastavený PIN.";
+      pinManageBox.style.display = "block";
+    } else {
+      statusEl.textContent = "Účet nemá nastavený PIN (môžete zadať nový alebo vstúpiť bez PINu).";
+      pinManageBox.style.display = "none";
+      if (chkRemove) chkRemove.checked = false;
+    }
+  }
+
+  function renderAccountSelect() {
+    const sel = document.getElementById("authAccountSelect");
+    sel.innerHTML = "";
+    accounts.forEach((acc) => {
+      const opt = document.createElement("option");
+      opt.value = acc.id;
+      opt.textContent = acc.name + (acc.pinHash ? " [PIN]" : "");
+      sel.appendChild(opt);
+    });
+    const lastActive = localStorage.getItem(STORAGE_KEY_ACTIVE);
+    if (lastActive && accounts.some((a) => a.id === lastActive)) {
+      sel.value = lastActive;
+    }
+    syncAccountPinUi();
+  }
+
+  document.getElementById("authAccountSelect").addEventListener("change", syncAccountPinUi);
+  renderAccountSelect();
+
+  document.getElementById("btnRemovePinNow").addEventListener("click", () => {
+    const selId = document.getElementById("authAccountSelect").value;
+    const acc = accounts.find((a) => a.id === selId);
+    if (!acc) return;
+    const pinVal = document.getElementById("authPin").value;
+
+    if (acc.pinHash && (!pinVal || acc.pinHash !== simpleHash(pinVal))) {
+      showToast("Na zrušenie existujúceho PINu zadajte aktuálny PIN do poľa vyššie.");
+      return;
+    }
+
+    acc.pinHash = "";
+    saveAccounts(accounts);
+    document.getElementById("authPin").value = "";
+    if (document.getElementById("chkRemovePin")) {
+      document.getElementById("chkRemovePin").checked = false;
+    }
+    renderAccountSelect();
+    document.getElementById("authAccountSelect").value = acc.id;
+    syncAccountPinUi();
+    showToast("Ochrana PINom bola zrušená.");
+  });
+
+  document.getElementById("btnToggleNewAccount").addEventListener("click", () => {
+    const row = document.getElementById("newAccountNameRow");
+    row.style.display = row.style.display === "none" ? "block" : "none";
+    syncAccountPinUi();
+    if (row.style.display !== "none") {
+      document.getElementById("newAccountName").focus();
+    }
+  });
+
+  document.getElementById("btnLoginSubmit").addEventListener("click", () => {
+    const newNameRow = document.getElementById("newAccountNameRow");
+    const pinVal = document.getElementById("authPin").value;
+    const customAppVal = document.getElementById("customAppNameInput").value;
+    if (customAppVal.trim()) {
+      setCustomAppName(customAppVal);
+    }
+
+    if (newNameRow.style.display !== "none") {
+      const name = document.getElementById("newAccountName").value.trim();
+      if (!name) {
+        showToast("Zadajte názov nového lokálneho účtu.");
+        return;
+      }
+      const newAcc = {
+        id: uid(),
+        name: name,
+        pinHash: simpleHash(pinVal)
+      };
+      accounts.push(newAcc);
+      saveAccounts(accounts);
+      renderAccountSelect();
+      document.getElementById("authAccountSelect").value = newAcc.id;
+      newNameRow.style.display = "none";
+      document.getElementById("newAccountName").value = "";
+      document.getElementById("authPin").value = "";
+      enterWorkspace(newAcc.id, true, true);
+      return;
+    }
+
+    const selId = document.getElementById("authAccountSelect").value;
+    const acc = accounts.find((a) => a.id === selId);
+    if (!acc) return;
+
+    const removeChecked = document.getElementById("chkRemovePin") && document.getElementById("chkRemovePin").checked;
+
+    if (acc.pinHash) {
+      if (!pinVal || acc.pinHash !== simpleHash(pinVal)) {
+        showToast("Zadajte správny aktuálny PIN / heslo.");
+        return;
+      }
+      if (removeChecked) {
+        acc.pinHash = "";
+        saveAccounts(accounts);
+        renderAccountSelect();
+        document.getElementById("authAccountSelect").value = acc.id;
+        showToast("Ochrana PINom bola zrušená.");
+      }
+    } else if (pinVal) {
+      acc.pinHash = simpleHash(pinVal);
+      saveAccounts(accounts);
+      renderAccountSelect();
+      document.getElementById("authAccountSelect").value = acc.id;
+      showToast("Nový PIN bol uložený.");
+    }
+
+    document.getElementById("authPin").value = "";
+    if (document.getElementById("chkRemovePin")) {
+      document.getElementById("chkRemovePin").checked = false;
+    }
+    enterWorkspace(acc.id, true, true);
+  });
+
+  function enterWorkspace(accId, showMsg = false, rollHeader = true) {
+    currentAccountId = accId;
+    localStorage.setItem(STORAGE_KEY_ACTIVE, accId);
+    sessionStorage.setItem(SESSION_KEY_UNLOCKED, accId);
+    sessionStorage.removeItem(SESSION_KEY_SLEEPING);
+    store = loadStore(accId);
+    document.getElementById("authSection").style.display = "none";
+    document.getElementById("appSection").style.display = "block";
+    document.getElementById("btnLockApp").style.display = "inline-flex";
+    document.getElementById("qeDate").value = todayStr();
+    document.getElementById("backupPrefixInput").value = store.backupPrefix || "servislog-zaloha";
+    applyCustomAppNameToUi();
+    updateFolderInfoText();
+    updateBackupBadge();
+    setHeaderRolledUp(rollHeader);
+    renderAll();
+    if (showMsg) showToast("Prihlásené lokálne.");
+  }
+
+  function lockWorkspace(reasonMsg = "") {
+    currentAccountId = null;
+    sessionStorage.removeItem(SESSION_KEY_UNLOCKED);
+    document.getElementById("appSection").style.display = "none";
+    document.getElementById("authSection").style.display = "block";
+    document.getElementById("btnLockApp").style.display = "none";
+    document.getElementById("authPin").value = "";
+    setHeaderRolledUp(false);
+    applyCustomAppNameToUi();
+    renderAccountSelect();
+    if (reasonMsg) showToast(reasonMsg);
+  }
+
+  document.getElementById("btnLockApp").addEventListener("click", () => {
+    lockWorkspace("Aplikácia bola uzamknutá.");
+  });
+
+  document.addEventListener("visibilitychange", () => {
+    if (document.hidden) {
+      if (currentAccountId) {
+        sessionStorage.setItem(SESSION_KEY_SLEEPING, "1");
+        lockWorkspace();
+      }
+    } else if (sessionStorage.getItem(SESSION_KEY_SLEEPING) === "1") {
+      renderAccountSelect();
+    }
+  });
+
+  window.addEventListener("blur", () => {
+    if (currentAccountId && document.visibilityState === "hidden") {
+      sessionStorage.setItem(SESSION_KEY_SLEEPING, "1");
+      lockWorkspace();
+    }
+  });
+
+  const savedSessionAcc = sessionStorage.getItem(SESSION_KEY_UNLOCKED);
+  const wasSleeping = sessionStorage.getItem(SESSION_KEY_SLEEPING) === "1";
+  if (savedSessionAcc && !wasSleeping && accounts.some((a) => a.id === savedSessionAcc)) {
+    enterWorkspace(savedSessionAcc, false, true);
+  }
+
+  // Ukážkové dáta
+  document.getElementById("btnSampleData").addEventListener("click", () => {
+    if (!currentAccountId) {
+      const firstAcc = accounts[0];
+      if (firstAcc && firstAcc.pinHash) {
+        showToast("Tento účet je chránený PINom. Najprv sa prihláste.");
+        return;
+      }
+      enterWorkspace(firstAcc.id, false, true);
+    }
+    const v1 = {
+      id: "veh_demo_1",
+      spz: "PO-482CK",
+      name: "Škoda Octavia 2.0 TDI",
+      owner: "Marek Novák",
+      phone: "+421 905 412 880",
+      email: "marek.novak@example.sk",
+      mileage: "192 400 km",
+      stk: "2027-05-18",
+      note: "Firemné vozidlo, pravidelná údržba.",
+      createdAt: "2026-12-01T08:00:00.000Z"
+    };
+    const v2 = {
+      id: "veh_demo_2",
+      spz: "ZETOR-7245",
+      name: "Zetor 7245",
+      owner: "Jozef Kováč",
+      phone: "+421 903 771 210",
+      email: "",
+      mileage: "2 340 mth",
+      stk: "2027-09-10",
+      note: "Poľnohospodársky traktor, kontrola hydrauliky.",
+      createdAt: "2026-12-03T10:00:00.000Z"
+    };
+
+    const e1 = {
+      id: "ent_demo_1",
+      vehicleId: "veh_demo_1",
+      date: "2026-12-04",
+      mileage: "192 400 km",
+      price: 165,
+      status: "Dokončené",
+      title: "Výmena predných brzdových platničiek a kotúčov",
+      parts: "Predné kotúče + platničky, vyčistenie vodiacich čapov, skúšobná jazda.",
+      media: [],
+      createdAt: "2026-12-04T14:20:00.000Z"
+    };
+    const e2 = {
+      id: "ent_demo_2",
+      vehicleId: "veh_demo_2",
+      date: "2026-12-06",
+      mileage: "2 340 mth",
+      price: 118,
+      status: "Dokončené",
+      title: "Výmena motorového oleja, olejového a palivového filtra",
+      parts: "Olej 15W-40, filtre, kontrola tlaku mazania a dotiahnutie hadíc.",
+      media: [],
+      createdAt: "2026-12-06T16:05:00.000Z"
+    };
+
+    store.vehicles = [v2, v1];
+    store.entries = [e2, e1];
+    saveStore(currentAccountId, store, true);
+    renderAll();
+    showToast("Načítané ukážkové dáta.");
+  });
+
+  // Záložky
+  function switchTab(tabName) {
+    document.querySelectorAll(".tab-btn").forEach((b) => {
+      b.classList.toggle("active", b.getAttribute("data-tab") === tabName);
+    });
+    document.querySelectorAll(".tab-panel").forEach((p) => {
+      p.style.display = p.id === "tab-" + tabName ? "block" : "none";
+    });
+    if (tabName === "detail" && activeDetailVehicleId) {
+      renderVehicleDetail(activeDetailVehicleId);
+    }
+  }
+
+  document.querySelectorAll(".tab-btn[data-tab]").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      switchTab(btn.getAttribute("data-tab"));
+    });
+  });
+
+  document.getElementById("btnGoAllEntries").addEventListener("click", () => switchTab("entries"));
+  document.getElementById("btnBackFromDetail").addEventListener("click", () => switchTab("vehicles"));
+
+  // Vyhľadávanie
+  document.getElementById("globalSearchInput").addEventListener("input", () => renderAll());
+  document.getElementById("btnClearSearch").addEventListener("click", () => {
+    document.getElementById("globalSearchInput").value = "";
+    renderAll();
+  });
+
+  function matchesQuery(vehicle, entry, rawQuery) {
+    const q = normalizeText(rawQuery);
+    if (!q) return true;
+    const vHay = normalizeText([
+      vehicle ? vehicle.spz : "",
+      vehicle ? vehicle.name : "",
+      vehicle ? vehicle.owner : "",
+      vehicle ? vehicle.phone : "",
+      vehicle ? vehicle.email : "",
+      vehicle ? vehicle.note : ""
+    ].join(" "));
+    const eHay = entry ? normalizeText([
+      entry.title,
+      entry.parts,
+      entry.mileage,
+      entry.date,
+      entry.status
+    ].join(" ")) : "";
+    return vHay.includes(q) || eHay.includes(q);
+  }
+
+  function getVehicleById(id) {
+    return store.vehicles.find((v) => v.id === id) || null;
+  }
+
+  function sortNewestFirst(list) {
+    return [...list].sort((a, b) => {
+      const ta = new Date(a.createdAt || a.date || 0).getTime();
+      const tb = new Date(b.createdAt || b.date || 0).getTime();
+      if (tb !== ta) return tb - ta;
+      return String(b.date || "").localeCompare(String(a.date || ""));
+    });
+  }
+
+  // Práca s médiami (fotky + videá)
+  function handleFilesSelected(fileList, targetArray, previewContainer) {
+    const files = Array.from(fileList || []);
+    if (!files.length) return;
+    files.forEach((file) => {
+      if (file.size > 8 * 1024 * 1024) {
+        showToast("Súbor " + file.name + " je príliš veľký (max. 8 MB).");
+        return;
+      }
+      const isVideo = file.type.startsWith("video/");
+      const reader = new FileReader();
+      reader.onload = (ev) => {
+        targetArray.push({
+          id: uid(),
+          type: isVideo ? "video" : "image",
+          name: file.name,
+          caption: "",
+          src: ev.target.result
+        });
+        renderMediaDraft(targetArray, previewContainer);
+      };
+      reader.readAsDataURL(file);
+    });
+  }
+
+  function safeSrc(src) {
+    return (typeof src === "string" && /^data:(image|video)\/[a-z0-9.+-]+;base64,[A-Za-z0-9+\/=]*$/i.test(src)) ? src : "";
+  }
+
+  function renderMediaDraft(arr, container) {
+    container.innerHTML = "";
+    arr.forEach((item, idx) => {
+      const card = document.createElement("div");
+      card.className = "media-card";
+      if (item.type === "video") {
+        card.innerHTML = `<video src="${safeSrc(item.src)}" controls></video>`;
+      } else {
+        card.innerHTML = `<img src="${safeSrc(item.src)}" alt="Médium" />`;
+      }
+      const capInput = document.createElement("input");
+      capInput.type = "text";
+      capInput.placeholder = "Popis (napr. pred/po)";
+      capInput.value = item.caption || "";
+      capInput.style.marginTop = "6px";
+      capInput.style.padding = "5px 7px";
+      capInput.style.fontSize = "0.78rem";
+      capInput.addEventListener("input", (e) => {
+        arr[idx].caption = e.target.value;
+      });
+
+      const delBtn = document.createElement("button");
+      delBtn.type = "button";
+      delBtn.className = "btn btn-danger btn-sm";
+      delBtn.textContent = "Odstrániť";
+      delBtn.style.marginTop = "6px";
+      delBtn.style.width = "100%";
+      delBtn.addEventListener("click", () => {
+        arr.splice(idx, 1);
+        renderMediaDraft(arr, container);
+      });
+
+      card.appendChild(capInput);
+      card.appendChild(delBtn);
+      container.appendChild(card);
+    });
+  }
+
+  document.getElementById("qeMedia").addEventListener("change", (e) => {
+    handleFilesSelected(e.target.files, draftQuickMedia, document.getElementById("qeMediaPreview"));
+    e.target.value = "";
+  });
+
+  document.getElementById("eMedia").addEventListener("change", (e) => {
+    handleFilesSelected(e.target.files, draftModalMedia, document.getElementById("eMediaPreview"));
+    e.target.value = "";
+  });
+
+  // Rýchly zápis úkonu
+  document.getElementById("quickEntryForm").addEventListener("submit", (e) => {
+    e.preventDefault();
+    const vehId = document.getElementById("qeVehicleId").value;
+    if (!vehId) {
+      showToast("Najprv pridajte vozidlo alebo stroj.");
+      return;
+    }
+    const entry = {
+      id: uid(),
+      vehicleId: vehId,
+      date: document.getElementById("qeDate").value || todayStr(),
+      mileage: document.getElementById("qeMileage").value.trim(),
+      price: Number(document.getElementById("qePrice").value || 0),
+      status: "Dokončené",
+      title: document.getElementById("qeTitle").value.trim(),
+      parts: document.getElementById("qeParts").value.trim(),
+      media: JSON.parse(JSON.stringify(draftQuickMedia)),
+      createdAt: nowIso()
+    };
+
+    const veh = getVehicleById(vehId);
+    if (veh && entry.mileage) {
+      veh.mileage = entry.mileage;
+    }
+
+    store.entries.unshift(entry);
+    saveStore(currentAccountId, store, true);
+
+    draftQuickMedia = [];
+    document.getElementById("qeMediaPreview").innerHTML = "";
+    document.getElementById("qeTitle").value = "";
+    document.getElementById("qeParts").value = "";
+    document.getElementById("qePrice").value = "";
+    renderAll();
+    showToast("Servisný úkon uložený navrch.");
+  });
+
+  // Vozidlá - modál
+  function openVehicleModal(vehicleObj = null) {
+    document.getElementById("vEditId").value = vehicleObj ? vehicleObj.id : "";
+    document.getElementById("vehicleModalTitle").textContent = vehicleObj
+      ? "Upraviť vozidlo / stroj"
+      : "Nové vozidlo / stroj";
+    document.getElementById("vSpz").value = vehicleObj ? vehicleObj.spz : "";
+    document.getElementById("vName").value = vehicleObj ? vehicleObj.name : "";
+    document.getElementById("vOwner").value = vehicleObj ? vehicleObj.owner || "" : "";
+    document.getElementById("vPhone").value = vehicleObj ? vehicleObj.phone || "" : "";
+    document.getElementById("vEmail").value = vehicleObj ? vehicleObj.email || "" : "";
+    document.getElementById("vMileage").value = vehicleObj ? vehicleObj.mileage || "" : "";
+    document.getElementById("vStk").value = vehicleObj ? vehicleObj.stk || "" : "";
+    document.getElementById("vNote").value = vehicleObj ? vehicleObj.note || "" : "";
+    document.getElementById("vehicleModal").classList.add("open");
+  }
+
+  document.getElementById("btnOpenNewVehicle").addEventListener("click", () => openVehicleModal(null));
+  document.getElementById("btnAddVehicleTab").addEventListener("click", () => openVehicleModal(null));
+
+  document.getElementById("vehicleForm").addEventListener("submit", (e) => {
+    e.preventDefault();
+    const editId = document.getElementById("vEditId").value;
+    const payload = {
+      spz: document.getElementById("vSpz").value.trim().toUpperCase(),
+      name: document.getElementById("vName").value.trim(),
+      owner: document.getElementById("vOwner").value.trim(),
+      phone: document.getElementById("vPhone").value.trim(),
+      email: document.getElementById("vEmail").value.trim(),
+      mileage: document.getElementById("vMileage").value.trim(),
+      stk: document.getElementById("vStk").value,
+      note: document.getElementById("vNote").value.trim()
+    };
+
+    if (editId) {
+      const idx = store.vehicles.findIndex((v) => v.id === editId);
+      if (idx !== -1) {
+        store.vehicles[idx] = Object.assign({}, store.vehicles[idx], payload, { updatedAt: nowIso() });
+      }
+      showToast("Údaje vozidla upravené.");
+    } else {
+      store.vehicles.unshift(Object.assign({ id: uid(), createdAt: nowIso() }, payload));
+      showToast("Vozidlo pridané navrch.");
+    }
+
+    saveStore(currentAccountId, store, true);
+    document.getElementById("vehicleModal").classList.remove("open");
+    renderAll();
+    if (activeDetailVehicleId) renderVehicleDetail(activeDetailVehicleId);
+  });
+
+  // Úkony - modál
+  function fillVehicleSelect(selectEl, selectedId = "") {
+    selectEl.innerHTML = "";
+    if (!store.vehicles.length) {
+      const opt = document.createElement("option");
+      opt.value = "";
+      opt.textContent = "Najprv pridajte vozidlo / stroj";
+      selectEl.appendChild(opt);
+      return;
+    }
+    store.vehicles.forEach((v) => {
+      const opt = document.createElement("option");
+      opt.value = v.id;
+      opt.textContent = `${v.spz} — ${v.name}${v.owner ? " (" + v.owner + ")" : ""}`;
+      if (selectedId && v.id === selectedId) opt.selected = true;
+      selectEl.appendChild(opt);
+    });
+  }
+
+  function openEntryModal(entryObj = null, preselectedVehicleId = "") {
+    const isEdit = Boolean(entryObj);
+    document.getElementById("eEditId").value = isEdit ? entryObj.id : "";
+    document.getElementById("entryModalTitle").textContent = isEdit
+      ? "Upraviť servisný úkon"
+      : "Nový servisný úkon";
+
+    const chosenVeh = isEdit ? entryObj.vehicleId : (preselectedVehicleId || (store.vehicles[0] && store.vehicles[0].id) || "");
+    fillVehicleSelect(document.getElementById("eVehicleId"), chosenVeh);
+
+    document.getElementById("eDate").value = isEdit ? entryObj.date : todayStr();
+    document.getElementById("eMileage").value = isEdit ? (entryObj.mileage || "") : "";
+    document.getElementById("ePrice").value = isEdit ? (entryObj.price || "") : "";
+    document.getElementById("eStatus").value = isEdit ? (entryObj.status || "Dokončené") : "Dokončené";
+    document.getElementById("eTitle").value = isEdit ? entryObj.title : "";
+    document.getElementById("eParts").value = isEdit ? (entryObj.parts || "") : "";
+
+    draftModalMedia = isEdit ? JSON.parse(JSON.stringify(entryObj.media || [])) : [];
+    renderMediaDraft(draftModalMedia, document.getElementById("eMediaPreview"));
+    document.getElementById("entryModal").classList.add("open");
+  }
+
+  document.getElementById("btnOpenNewEntry").addEventListener("click", () => openEntryModal(null, activeDetailVehicleId || ""));
+  document.getElementById("btnAddEntryTab").addEventListener("click", () => openEntryModal(null, ""));
+  document.getElementById("btnAddEntryForCurrentVehicle").addEventListener("click", () => openEntryModal(null, activeDetailVehicleId));
+
+  document.getElementById("entryForm").addEventListener("submit", (e) => {
+    e.preventDefault();
+    const editId = document.getElementById("eEditId").value;
+    const vehId = document.getElementById("eVehicleId").value;
+    if (!vehId) {
+      showToast("Vyberte vozidlo alebo stroj.");
+      return;
+    }
+
+    const payload = {
+      vehicleId: vehId,
+      date: document.getElementById("eDate").value || todayStr(),
+      mileage: document.getElementById("eMileage").value.trim(),
+      price: Number(document.getElementById("ePrice").value || 0),
+      status: document.getElementById("eStatus").value,
+      title: document.getElementById("eTitle").value.trim(),
+      parts: document.getElementById("eParts").value.trim(),
+      media: JSON.parse(JSON.stringify(draftModalMedia))
+    };
+
+    const veh = getVehicleById(vehId);
+    if (veh && payload.mileage) {
+      veh.mileage = payload.mileage;
+    }
+
+    if (editId) {
+      const idx = store.entries.findIndex((x) => x.id === editId);
+      if (idx !== -1) {
+        store.entries[idx] = Object.assign({}, store.entries[idx], payload, { updatedAt: nowIso(), createdAt: nowIso() });
+      }
+      showToast("Úkon upravený a presunutý navrch.");
+    } else {
+      store.entries.unshift(Object.assign({ id: uid(), createdAt: nowIso() }, payload));
+      showToast("Úkon pridaný navrch.");
+    }
+
+    saveStore(currentAccountId, store, true);
+    document.getElementById("entryModal").classList.remove("open");
+    renderAll();
+    if (activeDetailVehicleId) renderVehicleDetail(activeDetailVehicleId);
+  });
+
+  function deleteEntry(entryId) {
+    store.entries = store.entries.filter((x) => x.id !== entryId);
+    saveStore(currentAccountId, store, true);
+    renderAll();
+    if (activeDetailVehicleId) renderVehicleDetail(activeDetailVehicleId);
+    showToast("Úkon zmazaný.");
+  }
+
+  // Detail vozidla
+  function openVehicleDetail(vehId) {
+    activeDetailVehicleId = vehId;
+    document.getElementById("tabVehicleDetailBtn").style.display = "inline-flex";
+    switchTab("detail");
+  }
+
+  document.getElementById("btnEditCurrentVehicle").addEventListener("click", () => {
+    const v = getVehicleById(activeDetailVehicleId);
+    if (v) openVehicleModal(v);
+  });
+
+  document.getElementById("btnDeleteCurrentVehicle").addEventListener("click", () => {
+    if (!activeDetailVehicleId) return;
+    store.vehicles = store.vehicles.filter((v) => v.id !== activeDetailVehicleId);
+    store.entries = store.entries.filter((e) => e.vehicleId !== activeDetailVehicleId);
+    saveStore(currentAccountId, store, true);
+    activeDetailVehicleId = null;
+    document.getElementById("tabVehicleDetailBtn").style.display = "none";
+    renderAll();
+    switchTab("vehicles");
+    showToast("Vozidlo aj jeho úkony boli zmazané.");
+  });
+
+  function renderVehicleDetail(vehId) {
+    const v = getVehicleById(vehId);
+    if (!v) return;
+    const vEntries = sortNewestFirst(store.entries.filter((e) => e.vehicleId === vehId));
+    const total = vEntries.reduce((s, x) => s + Number(x.price || 0), 0);
+
+    const telHref = v.phone ? "tel:" + v.phone.replace(/[^+\d]/g, "") : "";
+    document.getElementById("vehicleDetailContent").innerHTML = `
+      <div class="grid-2">
+        <div>
+          <span class="vehicle-spz">${escapeHtml(v.spz)}</span>
+          <h2 style="margin:8px 0 4px 0;">${escapeHtml(v.name)}</h2>
+          <div class="muted">Majiteľ: <strong>${escapeHtml(v.owner || "neuvedený")}</strong></div>
+          <div class="muted">Telefón: ${v.phone ? `<a href="${telHref}" class="btn btn-success btn-sm" style="margin-left:4px;">Zavolať ${escapeHtml(v.phone)}</a>` : "neuvedený"}</div>
+          <div class="muted">E-mail: ${escapeHtml(v.email || "neuvedený")}</div>
+        </div>
+        <div>
+          <div class="muted">Stav km / mth: <strong>${escapeHtml(v.mileage || "—")}</strong></div>
+          <div class="muted">STK / EK / revízia: <strong>${escapeHtml(v.stk || "—")}</strong></div>
+          <div class="muted">Počet úkonov: <strong>${vEntries.length}</strong></div>
+          <div class="muted">Celkové náklady: <strong>${formatEur(total)}</strong></div>
+          <div class="muted" style="margin-top:6px;">${escapeHtml(v.note || "")}</div>
+        </div>
+      </div>
+    `;
+
+    const listEl = document.getElementById("vehicleDetailEntries");
+    listEl.innerHTML = "";
+    if (!vEntries.length) {
+      listEl.innerHTML = `<p class="muted">Zatiaľ žiadne servisné úkony.</p>`;
+      return;
+    }
+    vEntries.forEach((en) => listEl.appendChild(buildEntryElement(en, v)));
+  }
+
+  // Protokol a odoslanie
+  function openProtocolModal(entryId) {
+    const en = store.entries.find((x) => x.id === entryId);
+    if (!en) return;
+    const v = getVehicleById(en.vehicleId) || { spz: "—", name: "Neznáme vozidlo", owner: "", phone: "", email: "" };
+    const acc = accounts.find((a) => a.id === currentAccountId) || { name: getCustomAppName() };
+
+    const summaryText = [
+      `SERVISNÝ PROTOKOL — ${acc.name}`,
+      `Vozidlo/stroj: ${v.spz} (${v.name})`,
+      v.owner ? `Majiteľ: ${v.owner}` : "",
+      `Dátum: ${en.date}`,
+      en.mileage ? `Stav km/mth: ${en.mileage}` : "",
+      `Úkon: ${en.title}`,
+      en.parts ? `Diely / poznámky: ${en.parts}` : "",
+      `Cena: ${formatEur(en.price)}`
+    ].filter(Boolean).join("\n");
+
+    document.getElementById("protocolBody").innerHTML = `
+      <div style="display:flex;justify-content:space-between;flex-wrap:wrap;gap:8px;border-bottom:1px solid var(--border);padding-bottom:8px;margin-bottom:8px;">
+        <div>
+          <strong>${escapeHtml(acc.name)}</strong><br/>
+          <span class="muted">Dátum úkonu: ${escapeHtml(en.date)}</span>
+        </div>
+        <div style="text-align:right;">
+          <span class="badge">${escapeHtml(en.status || "Dokončené")}</span>
+        </div>
+      </div>
+      <p style="margin:6px 0;"><strong>Vozidlo / stroj:</strong> ${escapeHtml(v.spz)} — ${escapeHtml(v.name)}</p>
+      <p style="margin:6px 0;"><strong>Majiteľ:</strong> ${escapeHtml(v.owner || "—")} ${v.phone ? "| " + escapeHtml(v.phone) : ""}</p>
+      <p style="margin:6px 0;"><strong>Stav km / mth:</strong> ${escapeHtml(en.mileage || "—")}</p>
+      <p style="margin:6px 0;"><strong>Vykonaný úkon:</strong> ${escapeHtml(en.title)}</p>
+      ${en.parts ? `<p style="margin:6px 0;"><strong>Diely / poznámky:</strong> ${escapeHtml(en.parts)}</p>` : ""}
+      <p style="margin:10px 0 0 0;font-size:1.05rem;"><strong>Suma spolu: ${formatEur(en.price)}</strong></p>
+    `;
+
+    const encoded = encodeURIComponent(summaryText);
+    const cleanPhone = (v.phone || "").replace(/[^+\d]/g, "");
+    document.getElementById("btnSendWhatsApp").href = cleanPhone
+      ? `https://wa.me/${cleanPhone.replace(/^\+/, "")}?text=${encoded}`
+      : `https://wa.me/?text=${encoded}`;
+    document.getElementById("btnSendEmail").href =
+      `mailto:${encodeURIComponent(v.email || "")}?subject=${encodeURIComponent("Servisný protokol " + v.spz)}&body=${encoded}`;
+    document.getElementById("btnSendSms").href =
+      `sms:${cleanPhone}?body=${encoded}`;
+
+    document.getElementById("protocolModal").classList.add("open");
+  }
+
+  document.getElementById("btnPrintProtocol").addEventListener("click", () => {
+    if (window.claude) { showToast("Tlač/PDF: použite Export → PDF v ponuke artefaktu."); return; }
+    window.print();
+  });
+
+  // Renderovanie kariet a zoznamov
+  function escapeHtml(str) {
+    return (str || "").toString()
+      .replace(/&/g, "&amp;")
+      .replace(/</g, "&lt;")
+      .replace(/>/g, "&gt;")
+      .replace(/"/g, "&quot;");
+  }
+
+  function buildEntryElement(en, veh) {
+    const v = veh || getVehicleById(en.vehicleId) || { spz: "—", name: "Vozidlo", owner: "", phone: "" };
+    const div = document.createElement("div");
+    div.className = "entry-item";
+
+    const telBtn = v.phone
+      ? `<a href="tel:${escapeHtml(v.phone.replace(/[^+\d]/g, ""))}" class="btn btn-success btn-sm">Zavolať</a>`
+      : "";
+
+    let mediaHtml = "";
+    if (Array.isArray(en.media) && en.media.length) {
+      mediaHtml = `<div class="media-grid">` + en.media.map((m) => {
+        const tag = m.type === "video"
+          ? `<video src="${safeSrc(m.src)}" controls></video>`
+          : `<img src="${safeSrc(m.src)}" alt="${escapeHtml(m.caption || "Foto")}" />`;
+        return `<div class="media-card">${tag}<div class="media-caption">${escapeHtml(m.caption || m.name || "")}</div></div>`;
+      }).join("") + `</div>`;
+    }
+
+    div.innerHTML = `
+      <div class="entry-meta">
+        <div>
+          <strong>${escapeHtml(en.date)}</strong> •
+          <button type="button" class="link-btn open-veh-link" data-vid="${escapeHtml(v.id || "")}">${escapeHtml(v.spz)} — ${escapeHtml(v.name)}</button>
+          ${v.owner ? ` • <span>${escapeHtml(v.owner)}</span>` : ""}
+        </div>
+        <div>
+          <span class="badge">${escapeHtml(en.status || "Dokončené")}</span>
+          <strong style="margin-left:6px;">${formatEur(en.price)}</strong>
+        </div>
+      </div>
+      <div style="font-weight:700;font-size:0.98rem;">${escapeHtml(en.title)}</div>
+      ${en.mileage ? `<div class="muted">Stav: ${escapeHtml(en.mileage)}</div>` : ""}
+      ${en.parts ? `<div style="margin-top:4px;font-size:0.9rem;">${escapeHtml(en.parts)}</div>` : ""}
+      ${mediaHtml}
+      <div class="btn-group no-print" style="margin-top:10px;">
+        <button type="button" class="btn btn-sm btn-edit-entry" data-eid="${escapeHtml(en.id)}">Upraviť</button>
+        <button type="button" class="btn btn-sm btn-proto-entry" data-eid="${escapeHtml(en.id)}">Protokol / Odoslať</button>
+        ${telBtn}
+        <button type="button" class="btn btn-danger btn-sm btn-del-entry" data-eid="${escapeHtml(en.id)}">Zmazať</button>
+      </div>
+    `;
+
+    const linkEl = div.querySelector(".open-veh-link");
+    if (linkEl && v.id) {
+      linkEl.addEventListener("click", () => openVehicleDetail(v.id));
+    }
+    div.querySelector(".btn-edit-entry").addEventListener("click", () => {
+      const fresh = store.entries.find((x) => x.id === en.id);
+      if (fresh) openEntryModal(fresh);
+    });
+    div.querySelector(".btn-proto-entry").addEventListener("click", () => openProtocolModal(en.id));
+    div.querySelector(".btn-del-entry").addEventListener("click", () => deleteEntry(en.id));
+
+    return div;
+  }
+
+  function renderAll() {
+    if (!currentAccountId) return;
+    const acc = accounts.find((a) => a.id === currentAccountId);
+    document.getElementById("statAccountName").textContent = acc ? acc.name : "Lokálne";
+
+    const query = document.getElementById("globalSearchInput").value.trim();
+    const sortedVehicles = sortNewestFirst(store.vehicles);
+    const sortedEntries = sortNewestFirst(store.entries);
+
+    const filteredVehicles = sortedVehicles.filter((v) => matchesQuery(v, null, query));
+    const filteredEntries = sortedEntries.filter((e) => matchesQuery(getVehicleById(e.vehicleId), e, query));
+
+    document.getElementById("statVehicles").textContent = String(store.vehicles.length);
+    document.getElementById("statEntries").textContent = String(store.entries.length);
+    const totalCost = store.entries.reduce((accSum, item) => accSum + Number(item.price || 0), 0);
+    document.getElementById("statCost").textContent = formatEur(totalCost);
+
+    const prevQe = document.getElementById("qeVehicleId").value;
+    fillVehicleSelect(document.getElementById("qeVehicleId"), prevQe || (sortedVehicles[0] && sortedVehicles[0].id) || "");
+
+    const recentEl = document.getElementById("recentEntriesList");
+    recentEl.innerHTML = "";
+    const recentSlice = filteredEntries.slice(0, 6);
+    if (!recentSlice.length) {
+      recentEl.innerHTML = `<p class="muted">Zatiaľ žiadne zhodné záznamy.</p>`;
+    } else {
+      recentSlice.forEach((en) => recentEl.appendChild(buildEntryElement(en, getVehicleById(en.vehicleId))));
+    }
+
+    const allEl = document.getElementById("allEntriesList");
+    allEl.innerHTML = "";
+    if (!filteredEntries.length) {
+      allEl.innerHTML = `<p class="muted">Žiadne servisné úkony.</p>`;
+    } else {
+      filteredEntries.forEach((en) => allEl.appendChild(buildEntryElement(en, getVehicleById(en.vehicleId))));
+    }
+
+    const vGrid = document.getElementById("vehiclesGrid");
+    vGrid.innerHTML = "";
+    if (!filteredVehicles.length) {
+      vGrid.innerHTML = `<p class="muted">Žiadne vozidlá alebo stroje.</p>`;
+    } else {
+      filteredVehicles.forEach((v) => {
+        const card = document.createElement("div");
+        card.className = "vehicle-card";
+        const telBtn = v.phone
+          ? `<a href="tel:${escapeHtml(v.phone.replace(/[^+\d]/g, ""))}" class="btn btn-success btn-sm" onclick="event.stopPropagation();">Zavolať</a>`
+          : "";
+        card.innerHTML = `
+          <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;">
+            <span class="vehicle-spz">${escapeHtml(v.spz)}</span>
+            <span class="muted">${escapeHtml(v.mileage || "")}</span>
+          </div>
+          <div style="font-weight:700;font-size:1.02rem;margin-top:8px;">${escapeHtml(v.name)}</div>
+          <div class="muted" style="margin-top:2px;">Majiteľ: ${escapeHtml(v.owner || "—")}</div>
+          <div class="muted">${v.phone ? "Tel.: " + escapeHtml(v.phone) : ""} ${v.stk ? "• STK: " + escapeHtml(v.stk) : ""}</div>
+          <div class="btn-group no-print" style="margin-top:10px;">
+            <button type="button" class="btn btn-primary btn-sm btn-open-detail">Detail a história</button>
+            <button type="button" class="btn btn-sm btn-edit-veh">Upraviť</button>
+            ${telBtn}
+          </div>
+        `;
+        card.addEventListener("click", () => openVehicleDetail(v.id));
+        card.querySelector(".btn-open-detail").addEventListener("click", (ev) => {
+          ev.stopPropagation();
+          openVehicleDetail(v.id);
+        });
+        card.querySelector(".btn-edit-veh").addEventListener("click", (ev) => {
+          ev.stopPropagation();
+          openVehicleModal(v);
+        });
+        vGrid.appendChild(card);
+      });
+    }
+
+    renderRestorePoints();
+  }
+
+  // Export & Prenos (.JSON)
+  function buildExportPayload() {
+    const acc = accounts.find((a) => a.id === currentAccountId);
+    hydrateMedia(currentAccountId, store);
+    const missing = store.entries.reduce((n, en) => n + (en.media || []).filter((m) => !m.src).length, 0);
+    if (missing) showToast("Pozor: " + missing + " fotiek/videí sa nepodarilo načítať, v zálohe nebudú.");
+    return {
+      app: getCustomAppName(),
+      version: 1,
+      mode: "local-transfer",
+      exportedAt: nowIso(),
+      accountName: acc ? acc.name : "Lokálny účet",
+      vehicles: store.vehicles,
+      entries: store.entries
+    };
+  }
+
+  function makeFileName() {
+    const prefix = (document.getElementById("backupPrefixInput").value || store.backupPrefix || "servislog-zaloha")
+      .trim()
+      .replace(/[^a-zA-Z0-9_-]+/g, "-");
+    return `${prefix}-${todayStr()}.json`;
+  }
+
+  async function triggerDownloadJson() {
+    store.backupPrefix = document.getElementById("backupPrefixInput").value.trim() || "servislog-zaloha";
+    saveStore(currentAccountId, store, false);
+    const jsonStr = JSON.stringify(buildExportPayload(), null, 2);
+    if (window.claude && window.claude.use) {
+      try {
+        const dl = await window.claude.use("downloads");
+        if (dl) {
+          await dl.save({ filename: makeFileName(), data: new Blob([jsonStr], { type: "application/json" }) });
+          showToast("Záloha (.JSON) uložená.");
+          return;
+        }
+      } catch (err) {
+        if (err && err.code === "declined") return;
+        showToast("Uloženie zálohy zlyhalo" + (err && err.code ? " (" + err.code + ")" : "") + ".");
+        return;
+      }
+    }
+    const blob = new Blob([jsonStr], { type: "application/json" });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = makeFileName();
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+    showToast("Záloha (.JSON) stiahnutá na odoslanie.");
+  }
+
+  async function saveAsJson() {
+    store.backupPrefix = document.getElementById("backupPrefixInput").value.trim() || "servislog-zaloha";
+    saveStore(currentAccountId, store, false);
+    const jsonStr = JSON.stringify(buildExportPayload(), null, 2);
+
+    if (window.showSaveFilePicker) {
+      try {
+        const handle = await window.showSaveFilePicker({
+          suggestedName: makeFileName(),
+          types: [{ description: "Záloha ServisLog (.json)", accept: { "application/json": [".json"] } }]
+        });
+        const writable = await handle.createWritable();
+        await writable.write(jsonStr);
+        await writable.close();
+        showToast("Súbor zálohy uložený.");
+        return;
+      } catch (err) {
+        if (err && err.name === "AbortError") return;
+      }
+    }
+    triggerDownloadJson();
+  }
+
+  function updateFolderInfoText() {
+    const el = document.getElementById("customPathInfo");
+    if (store.customFolderName) {
+      el.textContent = "Zvolený priečinok: " + store.customFolderName + " (s automatickým záložným sťahovaním)";
+    } else {
+      el.textContent = "Predvolený priečinok prehliadača (Stiahnuté súbory) alebo voľba miesta pri uložení.";
+    }
+  }
+
+  document.getElementById("btnChooseFolder").addEventListener("click", async () => {
+    if (window.showDirectoryPicker) {
+      try {
+        const dirHandle = await window.showDirectoryPicker();
+        dirHandleCache = dirHandle;
+        store.customFolderName = dirHandle.name || "Zvolený priečinok";
+        saveStore(currentAccountId, store, false);
+        updateFolderInfoText();
+        showToast("Vybraný priečinok: " + store.customFolderName);
+        return;
+      } catch (err) {
+        if (err && err.name === "AbortError") return;
+      }
+    }
+    const customName = prompt("Zadajte vlastný názov / cestu pre zálohy (napr. D:/Zalohy/ServisLog):", store.customFolderName || "");
+    if (customName !== null) {
+      store.customFolderName = customName.trim();
+      saveStore(currentAccountId, store, false);
+      updateFolderInfoText();
+      showToast("Nastavenie miesta zálohy uložené.");
+    }
+  });
+
+  document.getElementById("btnQuickExport").addEventListener("click", () => {
+    if (!currentAccountId) {
+      showToast("Najprv sa prihláste.");
+      return;
+    }
+    triggerDownloadJson();
+  });
+
+  document.getElementById("btnExportJsonFile").addEventListener("click", triggerDownloadJson);
+  document.getElementById("btnSaveAsJsonFile").addEventListener("click", saveAsJson);
+
+  // Import zálohy zo súboru (.JSON)
+  document.getElementById("importJsonInput").addEventListener("change", (e) => {
+    const file = e.target.files && e.target.files[0];
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = (ev) => {
+      try {
+        const parsed = JSON.parse(ev.target.result);
+        const vehicles = Array.isArray(parsed.vehicles) ? parsed.vehicles : [];
+        const entries = (Array.isArray(parsed.entries) ? parsed.entries : []).map((en) => {
+          if (en && Array.isArray(en.media)) en.media = en.media.filter((m) => m && safeSrc(m.src));
+          return en;
+        });
+        pendingImportPayload = { vehicles, entries, sourceName: file.name, exportedAt: parsed.exportedAt || "" };
+
+        const box = document.getElementById("importPreviewBox");
+        box.style.display = "block";
+        box.innerHTML = `
+          <div style="font-weight:700;margin-bottom:4px;">Náhľad zálohy: ${escapeHtml(file.name)}</div>
+          <div class="muted">Vozidlá / stroje: <strong>${vehicles.length}</strong> • Servisné úkony: <strong>${entries.length}</strong></div>
+          <div class="btn-group" style="margin-top:10px;">
+            <button type="button" class="btn btn-primary btn-sm" id="btnApplyMerge">Zlúčiť so súčasnými dátami</button>
+            <button type="button" class="btn btn-danger btn-sm" id="btnApplyReplace">Nahradiť súčasné dáta</button>
+          </div>
+        `;
+
+        document.getElementById("btnApplyMerge").addEventListener("click", () => applyImportedData("merge"));
+        document.getElementById("btnApplyReplace").addEventListener("click", () => applyImportedData("replace"));
+      } catch (err) {
+        showToast("Súbor nie je platnou zálohou .JSON.");
+      }
+    };
+    reader.readAsText(file);
+    e.target.value = "";
+  });
+
+  function applyImportedData(mode) {
+    if (!pendingImportPayload) return;
+    pushRestorePoint(currentAccountId, store);
+
+    if (mode === "replace") {
+      store.vehicles = pendingImportPayload.vehicles;
+      store.entries = pendingImportPayload.entries;
+      showToast("Dáta nahradené zo zálohy.");
+    } else {
+      const vMap = new Map(store.vehicles.map((v) => [v.id, v]));
+      pendingImportPayload.vehicles.forEach((v) => {
+        if (!vMap.has(v.id)) {
+          store.vehicles.unshift(v);
+          vMap.set(v.id, v);
+        }
+      });
+      const eMap = new Map(store.entries.map((e) => [e.id, e]));
+      pendingImportPayload.entries.forEach((en) => {
+        if (!eMap.has(en.id)) {
+          store.entries.unshift(en);
+          eMap.set(en.id, en);
+        }
+      });
+      showToast("Dáta zlúčené bez duplikátov.");
+    }
+
+    saveStore(currentAccountId, store, true);
+    pendingImportPayload = null;
+    document.getElementById("importPreviewBox").style.display = "none";
+    renderAll();
+  }
+
+  function renderRestorePoints() {
+    const wrap = document.getElementById("restorePointsList");
+    if (!wrap || !currentAccountId) return;
+    const pts = loadRestorePoints(currentAccountId);
+    wrap.innerHTML = "";
+    if (!pts.length) {
+      wrap.innerHTML = `<p class="muted">Zatiaľ nie sú uložené žiadne body obnovy.</p>`;
+      return;
+    }
+    pts.slice(0, 6).forEach((pt) => {
+      const row = document.createElement("div");
+      row.className = "entry-item";
+      row.style.padding = "9px 11px";
+      const dt = new Date(pt.createdAt).toLocaleString("sk-SK");
+      row.innerHTML = `
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;">
+          <div>
+            <strong>${escapeHtml(dt)}</strong>
+            <span class="muted"> — ${pt.vehiclesCount} vozidiel, ${pt.entriesCount} úkonov</span>
+          </div>
+          <button type="button" class="btn btn-sm btn-restore-pt">Obnoviť</button>
+        </div>
+      `;
+      row.querySelector(".btn-restore-pt").addEventListener("click", () => {
+        const restored = JSON.parse(JSON.stringify(pt.data));
+        if (pt.lightOnly) {
+          // Body obnovy sú bez médií – zachovaj fotky/videá existujúcich úkonov
+          const cur = {};
+          (store.entries || []).forEach((en) => { cur[en.id] = en.media || []; });
+          restored.entries.forEach((en) => { if (!en.media || !en.media.length) en.media = cur[en.id] || []; });
+        }
+        hydrateMedia(currentAccountId, restored);
+        store = restored;
+        saveStore(currentAccountId, store, false);
+        renderAll();
+        showToast("Obnovený stav z " + dt);
+      });
+      wrap.appendChild(row);
+    });
+  }
+
+  // Zatváranie modálnych okien
+  document.querySelectorAll("[data-close-modal]").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      const id = btn.getAttribute("data-close-modal");
+      const m = document.getElementById(id);
+      if (m) m.classList.remove("open");
+    });
+  });
+
+  document.querySelectorAll(".modal-backdrop").forEach((bd) => {
+    bd.addEventListener("click", (e) => {
+      if (e.target === bd) bd.classList.remove("open");
+    });
+  });
+
+  // Nastavenie kvality fotiek a fotenie priamo z aplikácie (v5)
+  const STORAGE_KEY_PHOTO_QUALITY = "servislog_photo_quality_v5";
+  const QUALITY_PRESETS = {
+    high: { maxDim: 1600, quality: 0.85, label: "Vysoká" },
+    medium: { maxDim: 1280, quality: 0.72, label: "Stredná" },
+    low: { maxDim: 960, quality: 0.58, label: "Úsporná" }
+  };
+
+  function getPhotoQualityPreset(overrideKey) {
+    const key = overrideKey || localStorage.getItem(STORAGE_KEY_PHOTO_QUALITY) || "medium";
+    return QUALITY_PRESETS[key] ? { key, ...QUALITY_PRESETS[key] } : { key: "medium", ...QUALITY_PRESETS.medium };
+  }
+
+  function syncQualitySelects(selectedKey) {
+    const preset = getPhotoQualityPreset(selectedKey);
+    localStorage.setItem(STORAGE_KEY_PHOTO_QUALITY, preset.key);
+    document.querySelectorAll(".photo-quality-select").forEach((sel) => {
+      if (sel.value !== preset.key) sel.value = preset.key;
+    });
+  }
+
+  document.querySelectorAll(".photo-quality-select").forEach((sel) => {
+    sel.addEventListener("change", (e) => {
+      syncQualitySelects(e.target.value);
+      showToast("Kvalita fotiek: " + getPhotoQualityPreset(e.target.value).label);
+    });
+  });
+  syncQualitySelects(localStorage.getItem(STORAGE_KEY_PHOTO_QUALITY) || "medium");
+
+  function compressImageSourceToDataUrl(imgSource, srcWidth, srcHeight, qualityKey) {
+    const preset = getPhotoQualityPreset(qualityKey);
+    let targetW = srcWidth || 1280;
+    let targetH = srcHeight || 720;
+    if (targetW > preset.maxDim || targetH > preset.maxDim) {
+      if (targetW >= targetH) {
+        targetH = Math.round((targetH * preset.maxDim) / targetW);
+        targetW = preset.maxDim;
+      } else {
+        targetW = Math.round((targetW * preset.maxDim) / targetH);
+        targetH = preset.maxDim;
+      }
+    }
+    const canvas = document.createElement("canvas");
+    canvas.width = Math.max(1, targetW);
+    canvas.height = Math.max(1, targetH);
+    const ctx = canvas.getContext("2d");
+    ctx.drawImage(imgSource, 0, 0, canvas.width, canvas.height);
+    return canvas.toDataURL("image/jpeg", preset.quality);
+  }
+
+  function compressImageFile(file, qualityKey) {
+    return new Promise((resolve, reject) => {
+      const reader = new FileReader();
+      reader.onload = (ev) => {
+        const img = new Image();
+        img.onload = () => {
+          try {
+            const dataUrl = compressImageSourceToDataUrl(img, img.naturalWidth, img.naturalHeight, qualityKey);
+            resolve(dataUrl);
+          } catch (err) {
+            reject(err);
+          }
+        };
+        img.onerror = reject;
+        img.src = ev.target.result;
+      };
+      reader.onerror = reject;
+      reader.readAsDataURL(file);
+    });
+  }
+
+  // Override handleFilesSelected so images are resized & compressed by quality setting
+  handleFilesSelected = function(fileList, targetArray, previewContainer) {
+    const files = Array.from(fileList || []);
+    if (!files.length) return;
+    const activeQuality = getPhotoQualityPreset().key;
+    files.forEach((file) => {
+      const isVideo = file.type.startsWith("video/");
+      if (isVideo) {
+        if (file.size > 18 * 1024 * 1024) {
+          showToast("Video " + file.name + " je príliš veľké (max. 18 MB).");
+          return;
+        }
+        const reader = new FileReader();
+        reader.onload = (ev) => {
+          targetArray.push({
+            id: uid(),
+            type: "video",
+            name: file.name,
+            caption: "",
+            src: ev.target.result
+          });
+          renderMediaDraft(targetArray, previewContainer);
+        };
+        reader.readAsDataURL(file);
+      } else {
+        compressImageFile(file, activeQuality).then((compressedSrc) => {
+          const baseName = (file.name || "foto").replace(/\.[^.]+$/, "") + ".jpg";
+          targetArray.push({
+            id: uid(),
+            type: "image",
+            name: baseName,
+            caption: "",
+            src: compressedSrc
+          });
+          renderMediaDraft(targetArray, previewContainer);
+        }).catch(() => {
+          showToast("Nepodarilo sa spracovať fotku " + file.name + ".");
+        });
+      }
+    });
+  };
+
+  let cameraStream = null;
+  let cameraTarget = "quick";
+  let cameraFacingMode = "environment";
+
+  function stopCameraStream() {
+    if (cameraStream) {
+      cameraStream.getTracks().forEach((t) => t.stop());
+      cameraStream = null;
+    }
+    const vid = document.getElementById("cameraStreamVideo");
+    if (vid) vid.srcObject = null;
+  }
+
+  function camErrorText(err) {
+    const n = err && err.name;
+    if (n === "NotAllowedError" || n === "PermissionDeniedError") return "Prístup ku kamere je zablokovaný. Povoľte kameru v nastaveniach stránky/prehliadača.";
+    if (n === "NotFoundError" || n === "DevicesNotFoundError") return "Zariadenie nemá dostupnú kameru.";
+    if (n === "NotReadableError" || n === "TrackStartError") return "Kameru práve používa iná aplikácia. Zatvorte ju a skúste znova.";
+    if (n === "SecurityError") return "Kamera je z bezpečnostných dôvodov zablokovaná (stránka musí bežať cez HTTPS).";
+    return "Kameru sa nepodarilo spustiť" + (n ? " (" + n + ")" : "") + ".";
+  }
+
+  async function startCameraStream() {
+    const statusEl = document.getElementById("cameraStatusText");
+    const vid = document.getElementById("cameraStreamVideo");
+    const fb = document.getElementById("btnCamFallback");
+    fb.style.display = "none";
+    stopCameraStream();
+    if (!window.isSecureContext || !navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+      statusEl.textContent = "Živá kamera vyžaduje HTTPS (stránku otvorenú z webu, nie ako lokálny súbor ani vo vstavanom prehliadači aplikácie). Použite fotoaparát zariadenia:";
+      fb.style.display = "block";
+      return;
+    }
+    statusEl.textContent = "Spúšťam kameru...";
+    let lastErr = null;
+    const attempts = [
+      { video: { facingMode: { ideal: cameraFacingMode } }, audio: false },
+      { video: true, audio: false }
+    ];
+    for (const constraints of attempts) {
+      try {
+        cameraStream = await navigator.mediaDevices.getUserMedia(constraints);
+        vid.srcObject = cameraStream;
+        await vid.play();
+        statusEl.textContent = "Kamera je pripravená — namierte na diel a kliknite na Urobiť fotku dielu.";
+        return;
+      } catch (err) {
+        lastErr = err;
+        stopCameraStream();
+        if (err && (err.name === "NotAllowedError" || err.name === "SecurityError")) break;
+      }
+    }
+    statusEl.textContent = camErrorText(lastErr) + " Môžete použiť fotoaparát zariadenia:";
+    fb.style.display = "block";
+  }
+
+  function openCameraForTarget(target) {
+    cameraTarget = target;
+    syncQualitySelects(getPhotoQualityPreset().key);
+    document.getElementById("cameraModal").classList.add("open");
+    startCameraStream();
+  }
+
+  function closeCameraModal() {
+    stopCameraStream();
+    document.getElementById("cameraModal").classList.remove("open");
+  }
+
+  document.getElementById("btnCamFallback").addEventListener("click", () => {
+    const targetId = cameraTarget === "modal" ? "eMedia" : "qeMedia";
+    closeCameraModal();
+    document.getElementById(targetId).click();
+  });
+  document.addEventListener("visibilitychange", () => { if (document.hidden && cameraStream) closeCameraModal(); });
+  window.addEventListener("pagehide", stopCameraStream);
+
+  document.getElementById("btnOpenCameraQuick").addEventListener("click", () => openCameraForTarget("quick"));
+  document.getElementById("btnOpenCameraModal").addEventListener("click", () => openCameraForTarget("modal"));
+  document.getElementById("btnCloseCameraModal").addEventListener("click", closeCameraModal);
+  document.getElementById("btnCancelCamera").addEventListener("click", closeCameraModal);
+
+  document.getElementById("btnSwitchCamera").addEventListener("click", () => {
+    cameraFacingMode = cameraFacingMode === "environment" ? "user" : "environment";
+    startCameraStream();
+  });
+
+  document.getElementById("btnSnapPhoto").addEventListener("click", () => {
+    const vid = document.getElementById("cameraStreamVideo");
+    if (!cameraStream || !vid.videoWidth || !vid.videoHeight) {
+      showToast("Kamera ešte nie je aktívna.");
+      return;
+    }
+    const qKey = getPhotoQualityPreset().key;
+    const dataUrl = compressImageSourceToDataUrl(vid, vid.videoWidth, vid.videoHeight, qKey);
+    const photoItem = {
+      id: uid(),
+      type: "image",
+      name: "diel-" + new Date().toISOString().replace(/[:.]/g, "-") + ".jpg",
+      caption: "",
+      src: dataUrl
+    };
+    if (cameraTarget === "modal") {
+      draftModalMedia.push(photoItem);
+      renderMediaDraft(draftModalMedia, document.getElementById("eMediaPreview"));
+    } else {
+      draftQuickMedia.push(photoItem);
+      renderMediaDraft(draftQuickMedia, document.getElementById("qeMediaPreview"));
+    }
+    showToast("Fotka dielu pridaná (" + getPhotoQualityPreset(qKey).label + ").");
+    closeCameraModal();
+  });
+
+  document.getElementById("cameraModal").addEventListener("click", (e) => {
+    if (e.target.id === "cameraModal") closeCameraModal();
+  });
+
+  idbOpenMedia().then(idbLoadAllMedia).then(() => {
+    mediaReady = true;
+    if (currentAccountId && store) {
+      hydrateMedia(currentAccountId, store);
+      renderAll();
+      if (hasUnpersisted(currentAccountId, store)) scheduleResave(currentAccountId);
+    }
+    updateStorageInfo();
+  });
+
+  if (window.claude) {
+    const bf = document.getElementById("btnChooseFolder");
+    if (bf) bf.style.display = "none";
+    ["btnSendWhatsApp", "btnSendEmail", "btnSendSms"].forEach((id) => {
+      const a = document.getElementById(id);
+      if (a) { a.target = "_blank"; a.rel = "noopener"; }
+    });
+  }
+
+  // Offline režim (Service Worker) + ochrana dát pred automatickým mazaním prehliadačom
+  if ("serviceWorker" in navigator && /^https?:$/.test(location.protocol)) {
+    navigator.serviceWorker.register("sw.js").catch(() => {});
+  }
+  if (navigator.storage && navigator.storage.persist) { navigator.storage.persist().catch(() => {}); }
+
+})();
+</script>
+</body>
+</html>
